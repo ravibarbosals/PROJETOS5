@@ -26,12 +26,23 @@ interface DadosIndicador {
   valor: number;
 }
 
+interface DadosArboviroseRecife {
+  indicador: string;
+  periodo: string;
+  inicioSemana: string;
+  casos: number;
+  casosEstimados: number;
+  nivel: number;
+  rt: number | null;
+}
+
 // O gold é da pipeline (PR-007): a aplicação nunca grava lá, então os e2e
 // preenchem direto no banco, como a pipeline faria.
 export async function limparGold(app: AppE2e) {
   const fonte = app.get(DataSource);
   await fonte.query('DELETE FROM gold.leitura_climatica');
   await fonte.query('DELETE FROM gold.indicador_territorio');
+  await fonte.query('DELETE FROM gold.arbovirose_recife');
   await fonte.query('DELETE FROM gold.area_risco');
   await fonte.query('DELETE FROM gold.populacao_bairro');
   await fonte.query('UPDATE gold.territorio SET limite = NULL');
@@ -71,6 +82,31 @@ export async function inserirIndicador(app: AppE2e, dados: DadosIndicador) {
     `INSERT INTO gold.indicador_territorio (fonte, territorio, bairro, indicador, periodo, valor)
        VALUES ('recife_arboviroses', 'Recife', $1, $2, $3, $4)`,
     [dados.bairro, dados.indicador, dados.periodo, dados.valor],
+  );
+}
+
+// Faixa da estimativa: 2 casos para cada lado, o bastante para os testes.
+export async function inserirArboviroseRecife(
+  app: AppE2e,
+  dados: DadosArboviroseRecife,
+) {
+  await app.get(DataSource).query(
+    `INSERT INTO gold.arbovirose_recife
+       (fonte, indicador, periodo, inicio_semana, casos, casos_estimados,
+        casos_estimados_min, casos_estimados_max, nivel, rt, receptivo,
+        transmissao)
+       VALUES ('infodengue', $1, $2, $3, $4, $5, $6, $7, $8, $9, 1, 0)`,
+    [
+      dados.indicador,
+      dados.periodo,
+      dados.inicioSemana,
+      dados.casos,
+      dados.casosEstimados,
+      Math.max(0, Math.floor(dados.casosEstimados) - 2),
+      Math.ceil(dados.casosEstimados) + 2,
+      dados.nivel,
+      dados.rt,
+    ],
   );
 }
 

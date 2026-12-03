@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { ArboviroseRecifeController } from '@/modules/paineis/arbovirose-recife/controllers/arbovirose-recife.controller';
+import { ArboviroseRecifeService } from '@/modules/paineis/arbovirose-recife/services/arbovirose-recife.service';
 import { FonteController } from '@/modules/paineis/fonte-status/controllers/fonte.controller';
 import { IndicadorTerritorioController } from '@/modules/paineis/indicador-territorio/controllers/indicador-territorio.controller';
 import { LeituraController } from '@/modules/paineis/leitura/controllers/leitura.controller';
@@ -19,6 +21,7 @@ import { TerritorioService } from '@/modules/paineis/territorio/services/territo
     IndicadorTerritorioController,
     TerritorioController,
     MapaController,
+    ArboviroseRecifeController,
   ],
   providers: [
     LeituraService,
@@ -26,6 +29,7 @@ import { TerritorioService } from '@/modules/paineis/territorio/services/territo
     IndicadorTerritorioService,
     TerritorioService,
     MapaService,
+    ArboviroseRecifeService,
   ],
   exports: [FonteStatusService, LeituraService, TerritorioService],
 })

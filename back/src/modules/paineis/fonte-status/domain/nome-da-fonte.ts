@@ -3,6 +3,7 @@
 const NOMES: Record<string, string> = {
   openmeteo: 'Open-Meteo (modelo meteorológico)',
   cemaden: 'Cemaden (pluviômetros)',
+  infodengue: 'InfoDengue (Fiocruz/FGV)',
 };
 
 // Exigência de uso da plataforma do Cemaden (DEC-036): citar a fonte sempre
