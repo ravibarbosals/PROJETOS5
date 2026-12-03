@@ -228,3 +228,29 @@ CREATE TABLE IF NOT EXISTS gold.clima_diario (
   atualizado_em     timestamptz  NOT NULL DEFAULT now(),
   CONSTRAINT clima_diario_uk UNIQUE (fonte, estacao, dia)
 );
+
+-- InfoDengue (DEC-047) --------------------------------------------------------
+
+-- Situação semanal das arboviroses no Recife inteiro, do InfoDengue
+-- (Fiocruz/FGV). Complementa gold.indicador_territorio (casos por bairro dos
+-- Dados Abertos): aqui não há bairro nem RPA. casos_estimados é a estimativa
+-- do InfoDengue para as notificações que ainda vão chegar; nivel é o alerta
+-- de 1 (verde) a 4 (vermelho); receptivo e transmissao seguem os códigos da
+-- API (0 a 3).
+CREATE TABLE IF NOT EXISTS gold.arbovirose_recife (
+  id                  bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  fonte               text         NOT NULL,
+  indicador           text         NOT NULL CHECK (indicador IN ('dengue', 'chikungunya', 'zika')),
+  periodo             text         NOT NULL CHECK (periodo ~ '^[0-9]{4}-SE[0-9]{2}$'),
+  inicio_semana       date         NOT NULL,
+  casos               integer      NOT NULL CHECK (casos >= 0),
+  casos_estimados     numeric(10,1) NOT NULL CHECK (casos_estimados >= 0),
+  casos_estimados_min integer      NOT NULL CHECK (casos_estimados_min >= 0),
+  casos_estimados_max integer      NOT NULL CHECK (casos_estimados_max >= 0),
+  nivel               smallint     NOT NULL CHECK (nivel BETWEEN 1 AND 4),
+  rt                  numeric(8,4) CHECK (rt >= 0),
+  receptivo           smallint     NOT NULL CHECK (receptivo BETWEEN 0 AND 3),
+  transmissao         smallint     NOT NULL CHECK (transmissao BETWEEN 0 AND 3),
+  atualizado_em       timestamptz  NOT NULL DEFAULT now(),
+  CONSTRAINT arbovirose_recife_uk UNIQUE (fonte, indicador, periodo)
+);

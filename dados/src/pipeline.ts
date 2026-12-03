@@ -11,6 +11,12 @@ import {
   FONTE_CEMADEN,
 } from './coletores/cemaden.js';
 import {
+  AGRAVOS_INFODENGUE,
+  coletarInfoDengue,
+  FONTE_INFODENGUE,
+  janelaInfoDengue,
+} from './coletores/infodengue.js';
+import {
   coletarAreasDeRisco,
   coletarLimitesRpa,
   coletarPopulacao,
@@ -33,6 +39,7 @@ import {
   extrairLeiturasCemaden,
   type LimiteDaRpa,
 } from './tratamentos/cemaden.js';
+import { extrairSemanasInfoDengue } from './tratamentos/infodengue.js';
 import {
   montarAreasDeRisco,
   montarLimites,
@@ -193,6 +200,32 @@ async function coletarChuvaMedida(pool: pg.Pool): Promise<boolean> {
   return gravarColeta(pool, await coletarCemaden(credenciais));
 }
 
+// DEC-047: semanas do InfoDengue no Recife, uma coleta por agravo. A janela
+// de cada agravo depende do que já foi carregado (janelaInfoDengue).
+async function coletarSituacaoArboviroses(pool: pg.Pool): Promise<boolean> {
+  let ok = true;
+  for (const agravo of AGRAVOS_INFODENGUE) {
+    const { rows } = await pool.query<{
+      carregado_desde: number | null;
+      ultima_coleta_em: Date | null;
+    }>(
+      `SELECT min((payload->>'anoInicio')::int) AS carregado_desde,
+              max(coletado_em) AS ultima_coleta_em
+       FROM bronze.coleta
+       WHERE fonte = $1 AND status_http = 200 AND payload->>'agravo' = $2`,
+      [FONTE_INFODENGUE, agravo],
+    );
+    const janela = janelaInfoDengue({
+      carregadoDesde: rows[0].carregado_desde,
+      ultimaColetaEm: rows[0].ultima_coleta_em,
+      agora: new Date(),
+    });
+    if (!janela) continue;
+    ok = (await gravarColeta(pool, await coletarInfoDengue(agravo, janela))) && ok;
+  }
+  return ok;
+}
+
 // Chama as APIs e grava as respostas no bronze. Devolve false se alguma fonte
 // falhou.
 export async function coletar(pool: pg.Pool): Promise<boolean> {
@@ -201,7 +234,8 @@ export async function coletar(pool: pg.Pool): Promise<boolean> {
   const arboviroses = await coletarArboviroses(pool);
   const mapa = await coletarMapa(pool);
   const historico = await coletarHistorico(pool);
-  return openMeteo && cemaden && arboviroses && mapa && historico;
+  const infoDengue = await coletarSituacaoArboviroses(pool);
+  return openMeteo && cemaden && arboviroses && mapa && historico && infoDengue;
 }
 
 // Leituras de uma fonte: cada coleta pendente vira upsert no gold, numa
@@ -564,6 +598,75 @@ async function tratarClimaHistorico(pool: pg.Pool): Promise<boolean> {
   return ok;
 }
 
+// Uma coleta mais nova revisa as semanas que já existiam (o InfoDengue
+// atualiza os casos e a estimativa das semanas recentes). Um INSERT só, com
+// uma lista por coluna.
+const UPSERT_INFODENGUE = `
+  INSERT INTO gold.arbovirose_recife
+    (fonte, indicador, periodo, inicio_semana, casos, casos_estimados,
+     casos_estimados_min, casos_estimados_max, nivel, rt, receptivo,
+     transmissao)
+  SELECT * FROM unnest($1::text[], $2::text[], $3::text[], $4::date[],
+                       $5::int[], $6::numeric[], $7::int[], $8::int[],
+                       $9::smallint[], $10::numeric[], $11::smallint[],
+                       $12::smallint[])
+  ON CONFLICT (fonte, indicador, periodo) DO UPDATE SET
+    inicio_semana = EXCLUDED.inicio_semana,
+    casos = EXCLUDED.casos,
+    casos_estimados = EXCLUDED.casos_estimados,
+    casos_estimados_min = EXCLUDED.casos_estimados_min,
+    casos_estimados_max = EXCLUDED.casos_estimados_max,
+    nivel = EXCLUDED.nivel,
+    rt = EXCLUDED.rt,
+    receptivo = EXCLUDED.receptivo,
+    transmissao = EXCLUDED.transmissao,
+    atualizado_em = now()`;
+
+async function tratarInfoDengue(pool: pg.Pool): Promise<boolean> {
+  const { rows: coletas } = await pool.query<{ id: string; payload: unknown }>(
+    `SELECT id, payload FROM bronze.coleta
+     WHERE fonte = $1 AND status_http = 200 AND processado_em IS NULL
+     ORDER BY coletado_em`,
+    [FONTE_INFODENGUE],
+  );
+
+  let ok = true;
+  for (const coleta of coletas) {
+    const cliente = await pool.connect();
+    try {
+      await cliente.query('BEGIN');
+      const semanas = extrairSemanasInfoDengue(coleta.payload);
+      await cliente.query(UPSERT_INFODENGUE, [
+        semanas.map((s) => s.fonte),
+        semanas.map((s) => s.indicador),
+        semanas.map((s) => s.periodo),
+        semanas.map((s) => s.inicioSemana),
+        semanas.map((s) => s.casos),
+        semanas.map((s) => s.casosEstimados),
+        semanas.map((s) => s.casosEstimadosMin),
+        semanas.map((s) => s.casosEstimadosMax),
+        semanas.map((s) => s.nivel),
+        semanas.map((s) => s.rt),
+        semanas.map((s) => s.receptivo),
+        semanas.map((s) => s.transmissao),
+      ]);
+      await cliente.query(
+        'UPDATE bronze.coleta SET processado_em = now() WHERE id = $1',
+        [coleta.id],
+      );
+      await cliente.query('COMMIT');
+      console.log(`coleta ${coleta.id}: ${semanas.length} semanas do InfoDengue`);
+    } catch (erro) {
+      await cliente.query('ROLLBACK');
+      console.error(`coleta ${coleta.id}: ${String(erro)}`);
+      ok = false;
+    } finally {
+      cliente.release();
+    }
+  }
+  return ok;
+}
+
 // Move as coletas pendentes do bronze para o gold. Devolve false se alguma
 // falhou.
 export async function tratar(pool: pg.Pool): Promise<boolean> {
@@ -587,6 +690,7 @@ export async function tratar(pool: pg.Pool): Promise<boolean> {
   );
   const cemaden = await tratarCemaden(pool);
   const historico = await tratarClimaHistorico(pool);
+  const infoDengue = await tratarInfoDengue(pool);
   return (
     openMeteo &&
     chuvaDoModelo &&
@@ -595,6 +699,7 @@ export async function tratar(pool: pg.Pool): Promise<boolean> {
     populacao &&
     limites &&
     cemaden &&
-    historico
+    historico &&
+    infoDengue
   );
 }
