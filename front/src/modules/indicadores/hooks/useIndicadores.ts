@@ -3,9 +3,10 @@ import { intervaloDoPeriodo, type Periodo } from '@/lib/periodo'
 import {
   consultarDecisoesPendentes,
   consultarTempoAcionamento,
+  listarArbovirosesRecife,
   listarIndicadores,
 } from '@/modules/indicadores/service/indicadores.service'
-import type { Agravo } from '@/modules/indicadores/types'
+import type { Agravo, AgravoInfoDengue } from '@/modules/indicadores/types'
 
 // Prefixo 'indicadores': registrar uma ação invalida estes dados (useCriarAcao).
 export const indicadoresKeys = {
@@ -13,6 +14,18 @@ export const indicadoresKeys = {
   decisoesPendentes: ['indicadores', 'decisoes-pendentes'] as const,
   arboviroses: (agravo: Agravo, ano: number | null) =>
     ['indicadores', 'arboviroses', agravo, ano] as const,
+  arbovirosesRecife: (agravo: AgravoInfoDengue) =>
+    ['indicadores', 'arboviroses-recife', agravo] as const,
+}
+
+// DEC-047: o InfoDengue revisa as semanas recentes uma vez por dia; recarregar
+// a cada hora basta.
+export function useArbovirosesRecifeQuery(agravo: AgravoInfoDengue) {
+  return useQuery({
+    queryKey: indicadoresKeys.arbovirosesRecife(agravo),
+    queryFn: () => listarArbovirosesRecife(agravo),
+    refetchInterval: 60 * 60_000,
+  })
 }
 
 export function useTempoAcionamentoQuery(periodo: Periodo) {

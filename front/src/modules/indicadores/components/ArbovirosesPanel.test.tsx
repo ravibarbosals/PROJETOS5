@@ -8,6 +8,7 @@ import { renderWithQuery } from '@/test/render'
 
 vi.mock('@/modules/indicadores/service/indicadores.service', () => ({
   listarIndicadores: vi.fn(),
+  listarArbovirosesRecife: vi.fn().mockResolvedValue([]),
   consultarTempoAcionamento: vi.fn(),
 }))
 

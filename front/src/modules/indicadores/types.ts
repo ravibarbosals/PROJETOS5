@@ -48,6 +48,28 @@ export interface IndicadorTerritorio {
   fonte_atualizada_em: string | null
 }
 
+// GET /arboviroses/recife (MOD-005, DEC-047): situação semanal no Recife
+// inteiro, do InfoDengue. Só dengue e chikungunya.
+export type AgravoInfoDengue = Exclude<Agravo, 'zika'>
+
+export interface ArboviroseRecife {
+  indicador: AgravoInfoDengue
+  // Semana epidemiológica: "2026-SE46"
+  periodo: string
+  // Domingo que abre a semana: "2026-11-08"
+  inicio_semana: string
+  casos: number
+  // Estimativa do InfoDengue (nowcasting), não é contagem
+  casos_estimados: number
+  casos_estimados_min: number
+  casos_estimados_max: number
+  // 1 verde, 2 amarelo, 3 laranja, 4 vermelho
+  nivel: number
+  rt: number | null
+  fonte: string
+  fonte_atualizada_em: string | null
+}
+
 export interface FiltrosIndicadores {
   indicador?: Agravo
   ano?: number

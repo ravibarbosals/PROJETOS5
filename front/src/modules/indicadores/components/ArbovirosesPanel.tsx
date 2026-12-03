@@ -12,6 +12,7 @@ import {
   rotuloSemana,
 } from '@/modules/indicadores/arboviroses'
 import { GraficoSemanas } from '@/modules/indicadores/components/GraficoSemanas'
+import { SituacaoRecifePanel } from '@/modules/indicadores/components/SituacaoRecifePanel'
 import { useArbovirosesQuery } from '@/modules/indicadores/hooks/useIndicadores'
 import type { Agravo, IndicadorTerritorio } from '@/modules/indicadores/types'
 
@@ -70,6 +71,14 @@ export function ArbovirosesPanel() {
           />
         )}
       </div>
+
+      {agravo === 'zika' ? (
+        <p className="text-sm text-muted-foreground">
+          O InfoDengue não publica zika para o Recife desde 2024: só os casos dos Dados Abertos.
+        </p>
+      ) : (
+        <SituacaoRecifePanel agravo={agravo} />
+      )}
 
       <QueryResult query={ano === null ? ultimo : escolhido}>
         {(itens) => <Painel itens={itens} />}
