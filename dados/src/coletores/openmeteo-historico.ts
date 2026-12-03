@@ -74,10 +74,16 @@ export function urlDoHistorico({ inicio, fim }: Janela): string {
   );
 }
 
-// O payload guarda a janela pedida junto com a resposta, para a próxima
-// coleta saber até onde o histórico já foi.
+// Conjunto de PONTOS das coletas (DEC-048): as coletas das 6 RPAs não têm o
+// campo e não contam para a janela, então a primeira carga com os 8 distritos
+// traz o histórico inteiro de novo.
+export const PONTOS_DO_HISTORICO = 'ds';
+
+// O payload guarda a janela pedida e os pontos junto com a resposta, para a
+// próxima coleta saber até onde o histórico já foi.
 export async function coletarClimaHistorico(janela: Janela): Promise<Coleta> {
   const url = urlDoHistorico(janela);
+  const base = { ...janela, pontos: PONTOS_DO_HISTORICO };
   try {
     const resposta = await fetch(url, { signal: AbortSignal.timeout(60_000) });
     const corpo: unknown = resposta.ok
@@ -87,14 +93,14 @@ export async function coletarClimaHistorico(janela: Janela): Promise<Coleta> {
       fonte: FONTE_CLIMA_HISTORICO,
       url,
       statusHttp: resposta.status,
-      payload: { ...janela, resposta: corpo },
+      payload: { ...base, resposta: corpo },
     };
   } catch (erro) {
     return {
       fonte: FONTE_CLIMA_HISTORICO,
       url,
       statusHttp: 0,
-      payload: { ...janela, erro: String(erro) },
+      payload: { ...base, erro: String(erro) },
     };
   }
 }

@@ -18,10 +18,10 @@ import {
 } from './coletores/infodengue.js';
 import {
   coletarAreasDeRisco,
-  coletarLimitesRpa,
+  coletarLimitesDs,
   coletarPopulacao,
   FONTE_AREAS_RISCO,
-  FONTE_LIMITES_RPA,
+  FONTE_LIMITES_DS,
   FONTE_POPULACAO,
   listarAreasDeRisco,
   recursoDosLimites,
@@ -33,11 +33,12 @@ import {
   coletarClimaHistorico,
   FONTE_CLIMA_HISTORICO,
   janelaDoHistorico,
+  PONTOS_DO_HISTORICO,
 } from './coletores/openmeteo-historico.js';
 import { montarIndicadores } from './tratamentos/arboviroses.js';
 import {
   extrairLeiturasCemaden,
-  type LimiteDaRpa,
+  type LimiteDoTerritorio,
 } from './tratamentos/cemaden.js';
 import { extrairSemanasInfoDengue } from './tratamentos/infodengue.js';
 import {
@@ -122,7 +123,7 @@ async function jaColetado(
   return Boolean(rowCount);
 }
 
-// DEC-038: áreas de risco, limites das RPAs e população mudam pouco. Só baixa
+// DEC-038: áreas de risco, limites dos distritos e população mudam pouco. Só baixa
 // quando o portal republica o arquivo ou quando muda o censo.
 async function coletarMapa(pool: pg.Pool): Promise<boolean> {
   let ok = true;
@@ -149,12 +150,12 @@ async function coletarMapa(pool: pg.Pool): Promise<boolean> {
   }
   try {
     await coletarSeMudou(
-      FONTE_LIMITES_RPA,
+      FONTE_LIMITES_DS,
       await recursoDosLimites(),
-      coletarLimitesRpa,
+      coletarLimitesDs,
     );
   } catch (erro) {
-    console.error(`${FONTE_LIMITES_RPA}: ${String(erro)}`);
+    console.error(`${FONTE_LIMITES_DS}: ${String(erro)}`);
     ok = false;
   }
   if (!(await jaColetado(pool, FONTE_POPULACAO, 'versao', VERSAO_POPULACAO))) {
@@ -164,7 +165,8 @@ async function coletarMapa(pool: pg.Pool): Promise<boolean> {
 }
 
 // DEC-042: clima diário do histórico do Open-Meteo para o modelo preditivo,
-// nos anos que as arboviroses cobrem (janelaDoHistorico decide o trecho).
+// nos anos que as arboviroses cobrem (janelaDoHistorico decide o trecho). Só
+// contam as coletas com os pontos atuais (DEC-048).
 async function coletarHistorico(pool: pg.Pool): Promise<boolean> {
   const { rows } = await pool.query<{
     primeiro_ano: number | null;
@@ -175,10 +177,12 @@ async function coletarHistorico(pool: pg.Pool): Promise<boolean> {
        (SELECT min(left(periodo, 4))::int FROM gold.indicador_territorio)
          AS primeiro_ano,
        (SELECT min(payload->>'inicio') FROM bronze.coleta
-        WHERE fonte = $1 AND status_http = 200) AS carregado_desde,
+        WHERE fonte = $1 AND status_http = 200
+          AND payload->>'pontos' = $2) AS carregado_desde,
        (SELECT max(coletado_em) FROM bronze.coleta
-        WHERE fonte = $1 AND status_http = 200) AS ultima_coleta_em`,
-    [FONTE_CLIMA_HISTORICO],
+        WHERE fonte = $1 AND status_http = 200
+          AND payload->>'pontos' = $2) AS ultima_coleta_em`,
+    [FONTE_CLIMA_HISTORICO, PONTOS_DO_HISTORICO],
   );
   const janela = janelaDoHistorico({
     primeiroAno: rows[0].primeiro_ano,
@@ -306,16 +310,16 @@ async function apagarChuvaDoModelo(pool: pg.Pool): Promise<boolean> {
   }
 }
 
-// Depois dos limites (tratar), para a estação cair na RPA certa
+// Depois dos limites (tratar), para a estação cair no distrito certo
 async function tratarCemaden(pool: pg.Pool): Promise<boolean> {
-  let limites: LimiteDaRpa[];
+  let limites: LimiteDoTerritorio[];
   try {
     const { rows } = await pool.query<{
       nome: string;
-      limite: { coordinates: LimiteDaRpa['coordenadas'] };
+      limite: { coordinates: LimiteDoTerritorio['coordenadas'] };
     }>(
       `SELECT nome, limite FROM gold.territorio
-       WHERE tipo = 'RPA' AND limite IS NOT NULL ORDER BY rpa`,
+       WHERE tipo = 'DS' AND limite IS NOT NULL ORDER BY numero`,
     );
     limites = rows.map((r) => ({
       territorio: r.nome,
@@ -330,19 +334,19 @@ async function tratarCemaden(pool: pg.Pool): Promise<boolean> {
   );
 }
 
-// DEC-035: cada bairro ganha a RPA de gold.bairro_rpa; bairro fora da lista
-// ("NAO INFORMADO") fica no Recife. Roda em todo ciclo, e não só com coleta
-// nova, para acertar também as linhas gravadas antes do catálogo.
-const ATRIBUIR_RPA = `
+// DEC-048: cada bairro ganha o distrito de gold.bairro_territorio; bairro fora
+// da lista ("NAO INFORMADO") fica no Recife. Roda em todo ciclo, e não só com
+// coleta nova, para acertar também as linhas gravadas antes do catálogo.
+const ATRIBUIR_DISTRITO = `
   UPDATE gold.indicador_territorio i
   SET territorio = b.territorio
-  FROM gold.bairro_rpa b
+  FROM gold.bairro_territorio b
   WHERE i.fonte = $1 AND b.bairro = i.bairro AND i.territorio <> b.territorio`;
 
-async function atribuirRpa(pool: pg.Pool): Promise<boolean> {
+async function atribuirDistrito(pool: pg.Pool): Promise<boolean> {
   try {
-    const { rowCount } = await pool.query(ATRIBUIR_RPA, [FONTE_ARBOVIROSES]);
-    if (rowCount) console.log(`${FONTE_ARBOVIROSES}: RPA em ${rowCount} linhas`);
+    const { rowCount } = await pool.query(ATRIBUIR_DISTRITO, [FONTE_ARBOVIROSES]);
+    if (rowCount) console.log(`${FONTE_ARBOVIROSES}: distrito em ${rowCount} linhas`);
     return true;
   } catch (erro) {
     console.error(`${FONTE_ARBOVIROSES}: ${String(erro)}`);
@@ -359,7 +363,7 @@ async function tratarArboviroses(pool: pg.Pool): Promise<boolean> {
      WHERE fonte = $1 AND status_http = 200 AND processado_em IS NULL`,
     [FONTE_ARBOVIROSES],
   );
-  if (pendentes.length === 0) return atribuirRpa(pool);
+  if (pendentes.length === 0) return atribuirDistrito(pool);
 
   const cliente = await pool.connect();
   try {
@@ -393,7 +397,7 @@ async function tratarArboviroses(pool: pg.Pool): Promise<boolean> {
         indicadores.map((i) => i.valor),
       ],
     );
-    await cliente.query(ATRIBUIR_RPA, [FONTE_ARBOVIROSES]);
+    await cliente.query(ATRIBUIR_DISTRITO, [FONTE_ARBOVIROSES]);
     await cliente.query(
       'UPDATE bronze.coleta SET processado_em = now() WHERE id = ANY($1)',
       [pendentes.map((p) => p.id)],
@@ -456,7 +460,7 @@ async function refazerSeHouverNova(
   }
 }
 
-// Bairro fora de gold.bairro_rpa fica no Recife (DEC-035)
+// Bairro fora de gold.bairro_territorio fica no Recife (DEC-048)
 async function gravarAreasDeRisco(
   cliente: pg.PoolClient,
   payloads: unknown[],
@@ -476,7 +480,7 @@ async function gravarAreasDeRisco(
                  $7::smallint[], $8::numeric[], $9::numeric[])
        AS a(regional, bairro, localidade, endereco, descricao, nivel, latitude,
             longitude)
-     LEFT JOIN gold.bairro_rpa b ON b.bairro = a.bairro`,
+     LEFT JOIN gold.bairro_territorio b ON b.bairro = a.bairro`,
     [
       FONTE_AREAS_RISCO,
       areas.map((a) => a.regional),
@@ -505,7 +509,7 @@ async function gravarPopulacao(
     `INSERT INTO gold.populacao_bairro (bairro, territorio, populacao, ano, fonte)
      SELECT p.bairro, b.territorio, p.populacao, $3, $4
      FROM unnest($1::text[], $2::int[]) AS p(bairro, populacao)
-     JOIN gold.bairro_rpa b ON b.bairro = p.bairro`,
+     JOIN gold.bairro_territorio b ON b.bairro = p.bairro`,
     [
       populacao.map((p) => p.bairro),
       populacao.map((p) => p.populacao),
@@ -518,7 +522,7 @@ async function gravarPopulacao(
   );
   if (rows[0].n !== populacao.length) {
     throw new Error(
-      `${populacao.length - rows[0].n} bairros do IBGE fora de gold.bairro_rpa`,
+      `${populacao.length - rows[0].n} bairros do IBGE fora de gold.bairro_territorio`,
     );
   }
   return rows[0].n;
@@ -530,11 +534,11 @@ async function gravarLimites(
 ): Promise<number> {
   const [payload] = payloads;
   const limites = montarLimites(payload);
-  for (const { rpa, limite } of limites) {
-    await cliente.query('UPDATE gold.territorio SET limite = $1 WHERE rpa = $2', [
-      JSON.stringify(limite),
-      rpa,
-    ]);
+  for (const { numero, limite } of limites) {
+    await cliente.query(
+      "UPDATE gold.territorio SET limite = $1 WHERE tipo = 'DS' AND numero = $2",
+      [JSON.stringify(limite), numero],
+    );
   }
   return limites.length;
 }
@@ -685,7 +689,7 @@ export async function tratar(pool: pg.Pool): Promise<boolean> {
   );
   const limites = await refazerSeHouverNova(
     pool,
-    FONTE_LIMITES_RPA,
+    FONTE_LIMITES_DS,
     gravarLimites,
   );
   const cemaden = await tratarCemaden(pool);

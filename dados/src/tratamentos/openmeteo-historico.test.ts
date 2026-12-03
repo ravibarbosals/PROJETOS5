@@ -22,14 +22,14 @@ const payload = (resposta: unknown[]) => ({
 });
 
 describe('extrairDias', () => {
-  it('makes one row per RPA and day, in the PONTOS order', () => {
+  it('makes one row per district and day, in the PONTOS order', () => {
     const dias = extrairDias(payload(PONTOS.map(() => completo)));
 
-    assert.equal(dias.length, 12);
+    assert.equal(dias.length, 16);
     assert.deepEqual(dias[0], {
       fonte: 'openmeteo_historico',
-      estacao: 'rpa1',
-      territorio: 'RPA 1 - Centro',
+      estacao: 'ds1',
+      territorio: 'DS I',
       dia: '2023-01-01',
       chuvaMm: 10.2,
       tempMediaC: 24.8,
@@ -37,7 +37,7 @@ describe('extrairDias', () => {
       tempMaxC: 27.8,
       umidadeMediaPct: 86,
     });
-    assert.equal(dias[11].estacao, 'rpa6');
+    assert.equal(dias[15].estacao, 'ds8');
     // Zero de chuva é dado, não falta
     assert.equal(dias[1].chuvaMm, 0);
   });
@@ -52,14 +52,14 @@ describe('extrairDias', () => {
     });
     const dias = extrairDias(payload(PONTOS.map(() => lacunas)));
 
-    assert.equal(dias.length, 6);
+    assert.equal(dias.length, 8);
     assert.equal(dias[0].dia, '2023-01-01');
     assert.equal(dias[0].chuvaMm, null);
     assert.equal(dias[0].tempMediaC, 24.8);
   });
 
-  it('rejects a payload that does not match the 6 points', () => {
-    assert.throws(() => extrairDias(payload([completo])), /6/);
+  it('rejects a payload that does not match the 8 points', () => {
+    assert.throws(() => extrairDias(payload([completo])), /esperados 8/);
     assert.throws(() => extrairDias({ erro: 'x' }), /sem resposta/);
     assert.throws(
       () => extrairDias(payload(PONTOS.map(() => ({ daily: { time: [] } })))),

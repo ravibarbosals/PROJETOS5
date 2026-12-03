@@ -1,20 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import {
-  dentroDoMultiPoligono,
-  simplificar,
-  utm25sParaGraus,
-  type Ponto,
-} from './geo.js';
-
-describe('utm25sParaGraus', () => {
-  it('converts a point in Recife from UTM 25S to longitude/latitude', () => {
-    const [lon, lat] = utm25sParaGraus([290000, 9110000]);
-
-    assert.ok(Math.abs(lon - -34.90552) < 1e-5);
-    assert.ok(Math.abs(lat - -8.04716) < 1e-5);
-  });
-});
+import { dentroDoMultiPoligono, simplificar, type Ponto } from './geo.js';
 
 describe('simplificar', () => {
   it('drops vertices that barely leave the line, keeping the ends', () => {

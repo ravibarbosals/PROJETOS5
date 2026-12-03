@@ -1,54 +1,7 @@
-// Conversões e simplificação dos limites das RPAs (DEC-038). Os arquivos da
-// Prefeitura vêm em SIRGAS 2000 / UTM 25S (EPSG:31985); o mapa usa
-// latitude/longitude (WGS84, que o SIRGAS 2000 acompanha para mapas).
+// Geometria dos limites dos distritos (DEC-038, DEC-048): simplificação e
+// ponto dentro do polígono, em [longitude, latitude].
 
 export type Ponto = [number, number];
-
-const A = 6378137;
-const F = 1 / 298.257222101;
-const K0 = 0.9996;
-const E2 = F * (2 - F);
-const EP2 = E2 / (1 - E2);
-const FALSO_NORTE_SUL = 10_000_000;
-const FALSO_ESTE = 500_000;
-// Meridiano central do fuso 25: -33°
-const MERIDIANO_CENTRAL = (-33 * Math.PI) / 180;
-
-// UTM 25S -> [longitude, latitude] em graus, na ordem do GeoJSON
-export function utm25sParaGraus([este, norte]: Ponto): Ponto {
-  const x = este - FALSO_ESTE;
-  const y = norte - FALSO_NORTE_SUL;
-  const mu = y / K0 / (A * (1 - E2 / 4 - (3 * E2 ** 2) / 64 - (5 * E2 ** 3) / 256));
-  const e1 = (1 - Math.sqrt(1 - E2)) / (1 + Math.sqrt(1 - E2));
-  const p1 =
-    mu +
-    ((3 * e1) / 2 - (27 * e1 ** 3) / 32) * Math.sin(2 * mu) +
-    ((21 * e1 ** 2) / 16 - (55 * e1 ** 4) / 32) * Math.sin(4 * mu) +
-    ((151 * e1 ** 3) / 96) * Math.sin(6 * mu);
-  const c1 = EP2 * Math.cos(p1) ** 2;
-  const t1 = Math.tan(p1) ** 2;
-  const n1 = A / Math.sqrt(1 - E2 * Math.sin(p1) ** 2);
-  const r1 = (A * (1 - E2)) / (1 - E2 * Math.sin(p1) ** 2) ** 1.5;
-  const d = x / (n1 * K0);
-  const lat =
-    p1 -
-    ((n1 * Math.tan(p1)) / r1) *
-      (d ** 2 / 2 -
-        ((5 + 3 * t1 + 10 * c1 - 4 * c1 ** 2 - 9 * EP2) * d ** 4) / 24 +
-        ((61 + 90 * t1 + 298 * c1 + 45 * t1 ** 2 - 252 * EP2 - 3 * c1 ** 2) *
-          d ** 6) /
-          720);
-  const lon =
-    (d -
-      ((1 + 2 * t1 + c1) * d ** 3) / 6 +
-      ((5 - 2 * c1 + 28 * t1 - 3 * c1 ** 2 + 8 * EP2 + 24 * t1 ** 2) * d ** 5) /
-        120) /
-    Math.cos(p1);
-  return [
-    ((MERIDIANO_CENTRAL + lon) * 180) / Math.PI,
-    (lat * 180) / Math.PI,
-  ];
-}
 
 function distanciaAoSegmento(p: Ponto, a: Ponto, b: Ponto): number {
   const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
@@ -61,7 +14,7 @@ function distanciaAoSegmento(p: Ponto, a: Ponto, b: Ponto): number {
 }
 
 // Douglas-Peucker: tira os vértices que desviam menos que a tolerância (na
-// unidade das coordenadas; em UTM, metros). Mantém o primeiro e o último.
+// unidade das coordenadas). Mantém o primeiro e o último.
 export function simplificar(linha: Ponto[], tolerancia: number): Ponto[] {
   if (linha.length <= 2) return linha;
   let maior = 0;

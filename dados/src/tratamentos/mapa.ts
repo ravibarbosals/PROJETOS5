@@ -1,7 +1,7 @@
-import { simplificar, utm25sParaGraus, type Ponto } from './geo.js';
+import { simplificar, type Ponto } from './geo.js';
 
-// Tratamentos das fontes do mapa da EST-01 (DEC-038, TASK-071). A RPA de cada
-// bairro vem de gold.bairro_rpa na hora de gravar (pipeline.ts).
+// Tratamentos das fontes do mapa da EST-01 (DEC-038, TASK-071). O distrito de
+// cada bairro vem de gold.bairro_territorio na hora de gravar (pipeline.ts).
 
 export interface AreaRisco {
   regional: string;
@@ -20,17 +20,19 @@ export interface PopulacaoBairro {
   populacao: number;
 }
 
-export interface LimiteRpa {
-  rpa: number;
+export interface LimiteDoDistrito {
+  // Número do DS, 1 a 8 (gold.territorio.numero)
+  numero: number;
   // GeoJSON MultiPolygon em longitude/latitude (WGS84)
   limite: { type: 'MultiPolygon'; coordinates: Ponto[][][] };
 }
 
-// Tolerância da simplificação dos limites, em metros: some ~90% dos vértices
-// e o contorno continua igual na escala da cidade
-const TOLERANCIA_M = 10;
+// Tolerância da simplificação dos limites, em graus: 0,0001° são ~11 m no
+// Recife; some a maior parte dos vértices e o contorno continua igual na
+// escala da cidade
+const TOLERANCIA_GRAUS = 0.0001;
 
-// Nome do IBGE -> nome da lista de bairros da Prefeitura (gold.bairro_rpa)
+// Nome do IBGE -> nome da lista de bairros da Prefeitura (gold.bairro_territorio)
 const APELIDOS: Record<string, string> = {
   'SITIO DOS PINTOS - SAO BRAS': 'SITIO DOS PINTOS',
 };
@@ -39,7 +41,7 @@ function isObjeto(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
 }
 
-// Maiúsculas, sem acento e sem espaço sobrando, como em gold.bairro_rpa
+// Maiúsculas, sem acento e sem espaço sobrando, como em gold.bairro_territorio
 export function normalizar(texto: string): string {
   return texto
     .normalize('NFD')
@@ -105,39 +107,43 @@ export function montarPopulacao(payload: unknown): PopulacaoBairro[] {
   });
 }
 
-function anelEmGraus(anel: unknown): Ponto[] {
+// O arquivo já vem em longitude/latitude: só confere e simplifica
+function anelSimplificado(anel: unknown): Ponto[] {
   if (!Array.isArray(anel)) throw new Error('anel inválido nos limites');
   const pontos = anel.map((p): Ponto => {
-    if (!Array.isArray(p) || typeof p[0] !== 'number' || typeof p[1] !== 'number') {
-      throw new Error('coordenada inválida nos limites');
+    if (
+      !Array.isArray(p) ||
+      typeof p[0] !== 'number' ||
+      typeof p[1] !== 'number' ||
+      Math.abs(p[0]) > 180 ||
+      Math.abs(p[1]) > 90
+    ) {
+      throw new Error('coordenada fora de longitude/latitude nos limites');
     }
     return [p[0], p[1]];
   });
-  const simples = simplificar(pontos, TOLERANCIA_M);
+  const simples = simplificar(pontos, TOLERANCIA_GRAUS);
   // Um anel precisa de 4 pontos (o último repete o primeiro)
-  return (simples.length >= 4 ? simples : pontos).map((p) => {
-    const [lon, lat] = utm25sParaGraus(p);
-    return [Math.round(lon * 1e5) / 1e5, Math.round(lat * 1e5) / 1e5];
-  });
+  return (simples.length >= 4 ? simples : pontos).map(([lon, lat]) => [
+    Math.round(lon * 1e5) / 1e5,
+    Math.round(lat * 1e5) / 1e5,
+  ]);
 }
 
-// "Limites por RPA - 2023": um MultiPolygon por RPA em EPSG:31985
-export function montarLimites(payload: unknown): LimiteRpa[] {
+// "Distritos Sanitários do Recife" (DEC-048): um polígono por DS, número em
+// cdistscodi, gravado como MultiPolygon. Os DS V e VII têm buracos.
+export function montarLimites(payload: unknown): LimiteDoDistrito[] {
   const geojson = isObjeto(payload) ? payload.geojson : undefined;
   if (!isObjeto(geojson) || !Array.isArray(geojson.features)) {
     throw new Error('payload dos limites sem features');
   }
-  const crs = JSON.stringify(geojson.crs ?? '');
-  if (!crs.includes('31985')) {
-    throw new Error(`limites fora do EPSG:31985: ${crs}`);
-  }
-  return geojson.features.filter(isObjeto).map((feature) => {
-    const rpa = isObjeto(feature.properties)
-      ? Number(feature.properties.CRPAAACODI)
+  const limites = geojson.features.filter(isObjeto).map((feature) => {
+    const numero = isObjeto(feature.properties)
+      ? Number(feature.properties.cdistscodi)
       : NaN;
     const geometria = isObjeto(feature.geometry) ? feature.geometry : {};
-    if (!Number.isInteger(rpa) || rpa < 1 || rpa > 6) {
-      throw new Error('feature dos limites sem RPA de 1 a 6');
+    if (!Number.isInteger(numero) || numero < 1 || numero > 8) {
+      throw new Error('feature dos limites sem DS de 1 a 8');
     }
     const poligonos =
       geometria.type === 'Polygon'
@@ -146,17 +152,21 @@ export function montarLimites(payload: unknown): LimiteRpa[] {
           ? geometria.coordinates
           : null;
     if (!Array.isArray(poligonos)) {
-      throw new Error(`RPA ${rpa} sem polígono`);
+      throw new Error(`DS ${numero} sem polígono`);
     }
     return {
-      rpa,
+      numero,
       limite: {
         type: 'MultiPolygon' as const,
         coordinates: poligonos.map((poligono) => {
-          if (!Array.isArray(poligono)) throw new Error(`RPA ${rpa} inválida`);
-          return poligono.map(anelEmGraus);
+          if (!Array.isArray(poligono)) throw new Error(`DS ${numero} inválido`);
+          return poligono.map(anelSimplificado);
         }),
       },
     };
   });
+  if (new Set(limites.map((l) => l.numero)).size !== limites.length) {
+    throw new Error('DS repetido nos limites');
+  }
+  return limites;
 }

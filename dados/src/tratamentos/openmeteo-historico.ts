@@ -31,7 +31,7 @@ function isObjeto(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
 }
 
-// DEC-042: um registro por RPA e dia. A resposta é uma lista na ordem de
+// DEC-042, DEC-048: um registro por distrito e dia. A resposta é uma lista na ordem de
 // PONTOS; dia sem nenhum valor fica de fora.
 export function extrairDias(payload: unknown): DiaClimatico[] {
   if (!isObjeto(payload) || !Array.isArray(payload.resposta)) {

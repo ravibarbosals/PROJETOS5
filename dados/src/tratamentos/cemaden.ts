@@ -2,8 +2,8 @@ import { FONTE_CEMADEN, SENSOR_PLUVIOMETRO } from '../coletores/cemaden.js';
 import { dentroDoMultiPoligono, type Ponto } from './geo.js';
 import type { Leitura } from './openmeteo.js';
 
-// Limite de uma RPA como o gold.territorio guarda (MultiPolygon, DEC-038)
-export interface LimiteDaRpa {
+// Limite de um distrito como o gold.territorio guarda (MultiPolygon, DEC-038)
+export interface LimiteDoTerritorio {
   territorio: string;
   coordenadas: Ponto[][][];
 }
@@ -12,9 +12,9 @@ function isObjeto(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
 }
 
-// Cada estação vai para a RPA cujo limite contém o ponto; fora de todas,
-// fica no Recife (DEC-035).
-function territorioDoPonto(ponto: Ponto, limites: LimiteDaRpa[]): string {
+// Cada estação vai para o distrito cujo limite contém o ponto; fora de todos,
+// fica no Recife (DEC-048).
+function territorioDoPonto(ponto: Ponto, limites: LimiteDoTerritorio[]): string {
   return (
     limites.find((l) => dentroDoMultiPoligono(ponto, l.coordenadas))?.territorio ??
     'Recife'
@@ -25,14 +25,14 @@ function territorioDoPonto(ponto: Ponto, limites: LimiteDaRpa[]): string {
 // intervalo desde a leitura anterior; o job soma na janela (RN-012).
 export function extrairLeiturasCemaden(
   payload: unknown,
-  limites: LimiteDaRpa[],
+  limites: LimiteDoTerritorio[],
 ): Leitura[] {
   if (!Array.isArray(payload)) {
     throw new Error('payload do Cemaden não é uma lista');
   }
   // Sem limites, toda estação cairia no Recife: espera o próximo ciclo
   if (limites.length === 0) {
-    throw new Error('limites das RPAs ainda não carregados no gold');
+    throw new Error('limites dos distritos ainda não carregados no gold');
   }
 
   const territorios = new Map<string, string>();

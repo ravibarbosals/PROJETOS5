@@ -70,7 +70,7 @@ describe('montarPopulacao', () => {
     serie: { '2022': valor },
   });
 
-  it('reads one bairro per series, with the name as in gold.bairro_rpa', () => {
+  it('reads one bairro per series, with the name as in gold.bairro_territorio', () => {
     const payload = {
       versao: '2022',
       resposta: [
@@ -99,39 +99,60 @@ describe('montarPopulacao', () => {
 });
 
 describe('montarLimites', () => {
-  const quadrado = [
-    [
-      [290000, 9110000],
-      [291000, 9110000],
-      [291000, 9111000],
-      [290000, 9111000],
-      [290000, 9110000],
-    ],
+  // Quadrado com um vértice quase na linha (some na simplificação) e um buraco
+  const contorno = [
+    [-34.95, -8.05],
+    [-34.9, -8.05],
+    [-34.9, -8.0],
+    [-34.92500001, -8.000001],
+    [-34.95, -8.0],
+    [-34.95, -8.05],
   ];
-  const geojson = (crs: string) => ({
-    geojson: {
-      crs: { type: 'name', properties: { name: crs } },
-      features: [
-        {
-          properties: { CRPAAACODI: 4 },
-          geometry: { type: 'MultiPolygon', coordinates: [quadrado] },
-        },
+  const buraco = [
+    [-34.93, -8.03],
+    [-34.92, -8.03],
+    [-34.92, -8.02],
+    [-34.93, -8.02],
+    [-34.93, -8.03],
+  ];
+  const feature = (numero: unknown, coordinates: unknown = [contorno, buraco]) => ({
+    properties: { cdistscodi: numero },
+    geometry: { type: 'Polygon', coordinates },
+  });
+  const payload = (...features: unknown[]) => ({ geojson: { features } });
+
+  it('turns each district polygon into a simplified MultiPolygon, keeping holes', () => {
+    const [limite] = montarLimites(payload(feature(7)));
+
+    assert.equal(limite.numero, 7);
+    assert.equal(limite.limite.type, 'MultiPolygon');
+    assert.deepEqual(limite.limite.coordinates[0][0], [
+      [-34.95, -8.05],
+      [-34.9, -8.05],
+      [-34.9, -8.0],
+      [-34.95, -8.0],
+      [-34.95, -8.05],
+    ]);
+    assert.equal(limite.limite.coordinates[0][1].length, 5);
+  });
+
+  it('refuses a district number outside 1 to 8', () => {
+    assert.throws(() => montarLimites(payload(feature(9))), /DS de 1 a 8/);
+  });
+
+  it('refuses the same district twice', () => {
+    assert.throws(() => montarLimites(payload(feature(3), feature(3))), /DS repetido/);
+  });
+
+  it('refuses coordinates that are not longitude/latitude, like UTM', () => {
+    const utm = [
+      [
+        [290000, 9110000],
+        [291000, 9110000],
+        [291000, 9111000],
+        [290000, 9110000],
       ],
-    },
-  });
-
-  it('converts each RPA to longitude/latitude', () => {
-    const [limite] = montarLimites(geojson('urn:ogc:def:crs:EPSG::31985'));
-
-    assert.equal(limite.rpa, 4);
-    assert.deepEqual(limite.limite.coordinates[0][0][0], [-34.90552, -8.04716]);
-    assert.equal(limite.limite.coordinates[0][0].length, 5);
-  });
-
-  it('refuses a file in another projection', () => {
-    assert.throws(
-      () => montarLimites(geojson('urn:ogc:def:crs:EPSG::4326')),
-      /fora do EPSG:31985/,
-    );
+    ];
+    assert.throws(() => montarLimites(payload(feature(1, utm))), /longitude\/latitude/);
   });
 });

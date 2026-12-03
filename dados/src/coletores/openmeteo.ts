@@ -14,17 +14,20 @@ export interface PontoOpenMeteo {
 
 const FONTE = 'openmeteo';
 
-// Um ponto por RPA (DEC-035), no centróide do polígono oficial ("Limites por
-// RPA - 2023", dados abertos da Prefeitura, convertido de EPSG:31985). O
-// Open-Meteo é uma grade de ~8 km: as RPAs 1, 4 e 5 caem na mesma célula. A
-// API devolve uma lista na mesma ordem dos pontos.
+// Um ponto por Distrito Sanitário (DEC-048), no centróide do polígono oficial
+// ("Distritos Sanitários do Recife", dados abertos da Prefeitura); cada um
+// conferido dentro do próprio distrito. O Open-Meteo é uma grade de ~8 km:
+// pontos vizinhos podem cair na mesma célula. A API devolve uma lista na
+// mesma ordem dos pontos.
 export const PONTOS: readonly PontoOpenMeteo[] = [
-  { estacao: 'rpa1', territorio: 'RPA 1 - Centro', latitude: '-8.0600', longitude: '-34.8829' },
-  { estacao: 'rpa2', territorio: 'RPA 2 - Norte', latitude: '-8.0166', longitude: '-34.8952' },
-  { estacao: 'rpa3', territorio: 'RPA 3 - Noroeste', latitude: '-7.9802', longitude: '-34.9429' },
-  { estacao: 'rpa4', territorio: 'RPA 4 - Oeste', latitude: '-8.0476', longitude: '-34.9554' },
-  { estacao: 'rpa5', territorio: 'RPA 5 - Sudoeste', latitude: '-8.0816', longitude: '-34.9421' },
-  { estacao: 'rpa6', territorio: 'RPA 6 - Sul', latitude: '-8.1141', longitude: '-34.9165' },
+  { estacao: 'ds1', territorio: 'DS I', latitude: '-8.0600', longitude: '-34.8829' },
+  { estacao: 'ds2', territorio: 'DS II', latitude: '-8.0166', longitude: '-34.8952' },
+  { estacao: 'ds3', territorio: 'DS III', latitude: '-8.0231', longitude: '-34.9285' },
+  { estacao: 'ds4', territorio: 'DS IV', latitude: '-8.0474', longitude: '-34.9553' },
+  { estacao: 'ds5', territorio: 'DS V', latitude: '-8.0816', longitude: '-34.9421' },
+  { estacao: 'ds6', territorio: 'DS VI', latitude: '-8.1087', longitude: '-34.9027' },
+  { estacao: 'ds7', territorio: 'DS VII', latitude: '-7.9665', longitude: '-34.9487' },
+  { estacao: 'ds8', territorio: 'DS VIII', latitude: '-8.1224', longitude: '-34.9393' },
 ];
 
 // Dados por hora dos últimos 7 dias e de hoje, horários em UTC. Os 7 dias

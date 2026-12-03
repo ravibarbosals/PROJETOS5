@@ -69,13 +69,13 @@ describe('janelaDoHistorico', () => {
 });
 
 describe('urlDoHistorico', () => {
-  it('asks the archive API for the 6 RPA points, daily, in Recife time', () => {
+  it('asks the archive API for the 8 district points, daily, in Recife time', () => {
     const url = new URL(
       urlDoHistorico({ inicio: '2022-11-01', fim: '2026-11-20' }),
     );
 
     assert.equal(url.host, 'archive-api.open-meteo.com');
-    assert.equal(url.searchParams.get('latitude')?.split(',').length, 6);
+    assert.equal(url.searchParams.get('latitude')?.split(',').length, 8);
     assert.equal(url.searchParams.get('start_date'), '2022-11-01');
     assert.equal(url.searchParams.get('end_date'), '2026-11-20');
     assert.equal(url.searchParams.get('timezone'), 'America/Recife');

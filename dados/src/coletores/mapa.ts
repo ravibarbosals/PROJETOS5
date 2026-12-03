@@ -5,7 +5,7 @@ import type { Coleta } from './openmeteo.js';
 // IBGE, quando muda o censo (VERSAO_POPULACAO).
 
 export const FONTE_AREAS_RISCO = 'recife_areas_risco';
-export const FONTE_LIMITES_RPA = 'recife_limites_rpa';
+export const FONTE_LIMITES_DS = 'recife_limites_ds';
 export const FONTE_POPULACAO = 'ibge_populacao';
 
 export interface RecursoCkan {
@@ -19,8 +19,9 @@ export interface RecursoCkan {
 const CKAN = 'https://dados.recife.pe.gov.br/api/3/action';
 // Áreas de risco da Defesa Civil: hoje só a Regional Sul está publicada
 const CONJUNTO_DEFESA_CIVIL = 'defesa-civil';
-const CONJUNTO_LIMITES = 'mapas-de-limites-e-divisoes-territoriais';
-const RECURSO_LIMITES_RPA = '44682388-5a26-4190-9138-fd72a1048de1';
+// "Distritos Sanitários do Recife" (GeoJSON em longitude/latitude, DEC-048)
+const CONJUNTO_LIMITES = 'distritos-sanitarios';
+const RECURSO_LIMITES_DS = '8d43533d-100b-4de2-9b08-65703d910320';
 
 // Censo 2022, população residente por bairro do Recife (SIDRA 9923, N102)
 export const VERSAO_POPULACAO = '2022';
@@ -71,8 +72,10 @@ export async function listarAreasDeRisco(): Promise<RecursoCkan[]> {
 export async function recursoDosLimites(): Promise<RecursoCkan> {
   const recurso = (await recursosDoConjunto(CONJUNTO_LIMITES))
     .filter(isObjeto)
-    .find((r) => r.id === RECURSO_LIMITES_RPA);
-  if (!recurso) throw new Error('recurso "Limites por RPA" não encontrado');
+    .find((r) => r.id === RECURSO_LIMITES_DS);
+  if (!recurso) {
+    throw new Error('recurso "Distritos Sanitários do Recife" não encontrado');
+  }
   return recursoDe(recurso);
 }
 
@@ -145,8 +148,8 @@ export function coletarAreasDeRisco(recurso: RecursoCkan): Promise<Coleta> {
   }));
 }
 
-export function coletarLimitesRpa(recurso: RecursoCkan): Promise<Coleta> {
-  return baixar(FONTE_LIMITES_RPA, recurso.url, async (resposta) => ({
+export function coletarLimitesDs(recurso: RecursoCkan): Promise<Coleta> {
+  return baixar(FONTE_LIMITES_DS, recurso.url, async (resposta) => ({
     recurso: recurso.id,
     modificado_em: recurso.modificadoEm,
     geojson: (await resposta.json()) as unknown,

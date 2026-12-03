@@ -54,21 +54,22 @@ describe('extrairLeituras', () => {
     );
   });
 
-  it('reads one list item per RPA point, in order (DEC-035)', () => {
+  it('reads one list item per district point, in order (DEC-048)', () => {
     const lista = PONTOS.map(() => payload);
 
     const leituras = extrairLeituras(lista, coletadoEm);
 
+    assert.equal(PONTOS.length, 8);
     assert.equal(leituras.length, 5 * PONTOS.length);
-    const sul = leituras.filter((l) => l.estacao === 'rpa6');
-    assert.equal(sul.length, 5);
-    assert.ok(sul.every((l) => l.territorio === 'RPA 6 - Sul'));
+    const ds8 = leituras.filter((l) => l.estacao === 'ds8');
+    assert.equal(ds8.length, 5);
+    assert.ok(ds8.every((l) => l.territorio === 'DS VIII'));
   });
 
-  it('rejects a list with a different number of points', () => {
+  it('rejects a list with a different number of points, like the old 6 RPAs', () => {
     assert.throws(
-      () => extrairLeituras([payload], coletadoEm),
-      /1 pontos, esperados 6/,
+      () => extrairLeituras(Array.from({ length: 6 }, () => payload), coletadoEm),
+      /6 pontos, esperados 8/,
     );
   });
 
