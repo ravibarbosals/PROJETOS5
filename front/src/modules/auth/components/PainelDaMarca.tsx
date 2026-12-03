@@ -3,7 +3,7 @@ import { BellRing, Eye, MapPinned, Waypoints, type LucideIcon } from 'lucide-rea
 const DESTAQUES: { icone: LucideIcon; titulo: string; texto: string }[] = [
   {
     icone: MapPinned,
-    titulo: 'Monitoramento por RPA',
+    titulo: 'Monitoramento por distrito sanitário',
     texto: 'Chuva, temperatura, áreas de risco e arboviroses, com a fonte e a data de cada dado.',
   },
   {

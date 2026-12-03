@@ -108,15 +108,15 @@ describe('LeiturasClimaticasPanel (REQ-008, PR-013)', () => {
     expect(listarMock).toHaveBeenLastCalledWith({ periodo: '7d', territorio: 'Recife' })
   })
 
-  it('começa no Recife e consulta a RPA escolhida (DEC-035)', async () => {
+  it('começa no Recife e consulta o distrito escolhido (DEC-048)', async () => {
     renderWithQuery(<LeiturasClimaticasPanel />)
     const territorio = screen.getByLabelText('Território')
-    await screen.findByRole('option', { name: 'RPA 6 - Sul' })
+    await screen.findByRole('option', { name: 'DS VI' })
     expect(territorio).toHaveValue('Recife')
 
-    await userEvent.selectOptions(territorio, 'RPA 6 - Sul')
+    await userEvent.selectOptions(territorio, 'DS VI')
 
-    expect(listarMock).toHaveBeenLastCalledWith({ periodo: '24h', territorio: 'RPA 6 - Sul' })
+    expect(listarMock).toHaveBeenLastCalledWith({ periodo: '24h', territorio: 'DS VI' })
   })
 
   it('sem o catálogo, ainda mostra o Recife', async () => {
@@ -131,7 +131,7 @@ describe('LeiturasClimaticasPanel (REQ-008, PR-013)', () => {
     ).toEqual(['Recife'])
   })
 
-  it('com as RPAs, os cartões mostram a estação de mais chuva, sem somar as estações (DEC-034)', async () => {
+  it('com os distritos, os cartões mostram a estação de mais chuva, sem somar as estações (DEC-034)', async () => {
     const chuva = (estacao: string, valor: number, lida_em: string): Leitura => ({
       ...base,
       estacao,
@@ -140,9 +140,9 @@ describe('LeiturasClimaticasPanel (REQ-008, PR-013)', () => {
       lida_em,
     })
     listarMock.mockResolvedValue([
-      chuva('rpa1', 3, '2026-11-18T12:00:00Z'),
-      chuva('rpa6', 2, '2026-11-18T12:00:00Z'),
-      chuva('rpa6', 4, '2026-11-18T13:00:00Z'),
+      chuva('ds1', 3, '2026-11-18T12:00:00Z'),
+      chuva('ds6', 2, '2026-11-18T12:00:00Z'),
+      chuva('ds6', 4, '2026-11-18T13:00:00Z'),
     ])
     renderWithQuery(<LeiturasClimaticasPanel />)
 

@@ -17,7 +17,7 @@ export interface ResumoClimatico {
 const daVariavel = (leituras: Leitura[], variavel: Variavel) =>
   leituras.filter((l) => l.variavel === variavel)
 
-// Com várias estações (as RPAs, DEC-035) vale a de maior valor (DEC-034): na
+// Com várias estações (os distritos, DEC-048) vale a de maior valor (DEC-034): na
 // hora mais recente, a maior leitura dessa hora.
 function maisRecente(leituras: Leitura[]): LeituraPontual | null {
   let escolhida: Leitura | null = null

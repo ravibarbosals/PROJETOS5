@@ -51,12 +51,12 @@ describe('resumirLeituras (PR-013)', () => {
 describe('várias estações: vale a de maior valor (DEC-034)', () => {
   const ATUALIZADA = '2026-11-18T13:42:00Z'
   const rpas = [
-    leitura('precipitacao_mm', 3, '2026-11-18T10:00:00Z', ATUALIZADA, 'rpa1'),
-    leitura('precipitacao_mm', 1, '2026-11-18T11:00:00Z', ATUALIZADA, 'rpa1'),
-    leitura('precipitacao_mm', 2, '2026-11-18T10:00:00Z', ATUALIZADA, 'rpa6'),
-    leitura('precipitacao_mm', 5, '2026-11-18T11:00:00Z', ATUALIZADA, 'rpa6'),
-    leitura('umidade_pct', 70, '2026-11-18T11:00:00Z', ATUALIZADA, 'rpa1'),
-    leitura('umidade_pct', 88, '2026-11-18T11:00:00Z', ATUALIZADA, 'rpa6'),
+    leitura('precipitacao_mm', 3, '2026-11-18T10:00:00Z', ATUALIZADA, 'ds1'),
+    leitura('precipitacao_mm', 1, '2026-11-18T11:00:00Z', ATUALIZADA, 'ds1'),
+    leitura('precipitacao_mm', 2, '2026-11-18T10:00:00Z', ATUALIZADA, 'ds6'),
+    leitura('precipitacao_mm', 5, '2026-11-18T11:00:00Z', ATUALIZADA, 'ds6'),
+    leitura('umidade_pct', 70, '2026-11-18T11:00:00Z', ATUALIZADA, 'ds1'),
+    leitura('umidade_pct', 88, '2026-11-18T11:00:00Z', ATUALIZADA, 'ds6'),
   ]
 
   it('nos cartões, o maior acumulado e a maior leitura da hora mais recente', () => {

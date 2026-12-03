@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MapaRiscoPanel } from '@/modules/mapa/components/MapaRiscoPanel'
 import { consultarMapa } from '@/modules/mapa/service/mapa.service'
-import type { Mapa, RpaMapa } from '@/modules/mapa/types'
+import type { DistritoMapa, Mapa } from '@/modules/mapa/types'
 import { renderWithQuery } from '@/test/render'
 
 vi.mock('@/modules/mapa/service/mapa.service', () => ({ consultarMapa: vi.fn() }))
@@ -22,31 +22,37 @@ vi.mock('@/modules/mapa/components/MapaLeaflet', () => ({
 
 const consultarMock = vi.mocked(consultarMapa)
 
-const rpa = (numero: number, nome: string, extra: Partial<RpaMapa> = {}): RpaMapa => ({
+const distrito = (
+  numero: number,
+  nome: string,
+  extra: Partial<DistritoMapa> = {},
+): DistritoMapa => ({
   nome,
-  rpa: numero,
+  numero,
   limite: null,
   populacao: 100_000,
   chuva_24h_mm: null,
+  pluviometros: 1,
   alerta_nivel: null,
   prioridade: null,
   ...extra,
 })
 
 const mapa: Mapa = {
-  rpas: [
-    rpa(1, 'RPA 1 - Centro', { populacao: 73_764, chuva_24h_mm: 0.3 }),
-    rpa(6, 'RPA 6 - Sul', {
-      populacao: 372_982,
+  distritos: [
+    distrito(1, 'DS I', { populacao: 73_764, chuva_24h_mm: 0.3 }),
+    distrito(6, 'DS VI', {
+      populacao: 244_453,
       chuva_24h_mm: 12.4,
       alerta_nivel: 'ALTO',
       prioridade: 1,
     }),
+    distrito(8, 'DS VIII', { populacao: 128_529, pluviometros: 0 }),
   ],
   areas_risco: [
     {
       id: 1,
-      territorio: 'RPA 6 - Sul',
+      territorio: 'DS VIII',
       bairro: 'JORDAO',
       localidade: 'Lagoa Encantada',
       endereco: 'Rua Doutor Cézar Montezuma 46',
@@ -59,7 +65,7 @@ const mapa: Mapa = {
   fontes: [{ fonte: 'cemaden', ultima_atualizacao: '2026-11-21T13:00:00Z' }],
 }
 
-describe('MapaRiscoPanel (REQ-008, DEC-038)', () => {
+describe('MapaRiscoPanel (REQ-008, DEC-038, DEC-048)', () => {
   beforeEach(() => {
     consultarMock.mockReset().mockResolvedValue(mapa)
   })
@@ -70,7 +76,7 @@ describe('MapaRiscoPanel (REQ-008, DEC-038)', () => {
     const leaflet = await screen.findByTestId('mapa-leaflet')
     expect(leaflet).toHaveAttribute('data-camada', 'alerta')
     expect(leaflet).toHaveAttribute('data-areas', '1')
-    expect(screen.getByRole('list', { name: 'Alerta ativo na RPA' })).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Alerta ativo no distrito' })).toBeInTheDocument()
   })
 
   it('troca para a chuva e esconde os pontos de risco', async () => {
@@ -87,24 +93,43 @@ describe('MapaRiscoPanel (REQ-008, DEC-038)', () => {
     expect(screen.queryByRole('list', { name: 'Pontos de área de risco' })).toBeNull()
   })
 
-  it('resume cada RPA, com a prioridade (RN-016), e soma a população do Recife (PR-030)', async () => {
+  it('resume cada distrito, com a prioridade (RN-017), e soma a população do Recife (PR-030)', async () => {
     renderWithQuery(<MapaRiscoPanel />)
 
-    const tabela = await screen.findByRole('table', { name: 'Resumo por RPA' })
+    const tabela = await screen.findByRole('table', { name: 'Resumo por distrito sanitário' })
     const linhas = within(tabela).getAllByRole('row').map((l) => l.textContent)
     expect(linhas).toEqual([
-      'RPAPopulação residenteChuva 24 hAlerta ativoPrioridade',
-      'RPA 1 - Centro73.7640,3 mmNenhum—',
-      'RPA 6 - Sul372.98212,4 mmALTO1ª',
+      'DistritoPopulação residenteChuva 24 hAlerta ativoPrioridade',
+      'DS I73.7640,3 mmNenhum—',
+      'DS VI244.45312,4 mmALTO1ª',
+      'DS VIII128.529sem pluviômetroNenhum—',
       'Recife446.746',
     ])
+  })
+
+  it('avisa qual distrito não tem pluviômetro e que nenhum alerta de chuva dispara nele (DEC-049)', async () => {
+    renderWithQuery(<MapaRiscoPanel />)
+
+    expect(
+      await screen.findByText(
+        'Sem pluviômetro do Cemaden: DS VIII. A chuva desse distrito não é medida e nenhum alerta de chuva dispara só para ele.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('não mostra o aviso quando todos os distritos têm pluviômetro', async () => {
+    consultarMock.mockResolvedValue({ ...mapa, distritos: mapa.distritos.slice(0, 2) })
+    renderWithQuery(<MapaRiscoPanel />)
+
+    await screen.findByRole('table', { name: 'Resumo por distrito sanitário' })
+    expect(screen.queryByText(/Sem pluviômetro do Cemaden/)).toBeNull()
   })
 
   it('avisa que só a Regional Sul tem áreas de risco publicadas', async () => {
     renderWithQuery(<MapaRiscoPanel />)
 
     expect(
-      await screen.findByText(/só as áreas de risco da Regional Sul \(RPA 6\): 1 ponto\./),
+      await screen.findByText(/só as áreas de risco da Regional Sul da Defesa Civil: 1 ponto\./),
     ).toBeInTheDocument()
   })
 
@@ -120,6 +145,11 @@ describe('MapaRiscoPanel (REQ-008, DEC-038)', () => {
     ).toBeInTheDocument()
     expect(
       within(fontes).getByText('População: IBGE, Censo 2022 · sem informação de atualização'),
+    ).toBeInTheDocument()
+    expect(
+      within(fontes).getByText(
+        'Limites dos distritos: Prefeitura do Recife · sem informação de atualização',
+      ),
     ).toBeInTheDocument()
   })
 

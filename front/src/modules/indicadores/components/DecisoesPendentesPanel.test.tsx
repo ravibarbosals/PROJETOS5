@@ -29,7 +29,7 @@ describe('DecisoesPendentesPanel (REQ-010, PR-033)', () => {
         {
           id: 7,
           variavel: 'temperatura_c',
-          territorio: 'RPA 6 - Sul',
+          territorio: 'DS VI',
           nivel: 'ALTO',
           disparado_em: '2026-11-24T12:30:00Z',
         },
@@ -45,7 +45,7 @@ describe('DecisoesPendentesPanel (REQ-010, PR-033)', () => {
       .map((l) => l.textContent)
     expect(linhas).toEqual([
       '24/11/2026 06:00MODERADOChuva (mm)Recife',
-      '24/11/2026 09:30ALTOTemperatura (°C)RPA 6 - Sul',
+      '24/11/2026 09:30ALTOTemperatura (°C)DS VI',
     ])
   })
 

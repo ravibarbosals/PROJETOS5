@@ -6,25 +6,26 @@ import {
   corDoAlerta,
   corDoRisco,
   enquadramento,
+  rotuloDaChuva,
   rotuloDaPrioridade,
   rotuloDoRisco,
 } from '@/modules/mapa/camadas'
-import type { AreaRisco, CamadaRpa, RpaMapa } from '@/modules/mapa/types'
+import type { AreaRisco, CamadaDistrito, DistritoMapa } from '@/modules/mapa/types'
 
 interface MapaLeafletProps {
-  rpas: RpaMapa[]
+  distritos: DistritoMapa[]
   areas: AreaRisco[]
-  camada: CamadaRpa
+  camada: CamadaDistrito
   mostrarAreas: boolean
 }
 
 const CENTRO_DO_RECIFE: [number, number] = [-8.05, -34.92]
 
-// DEC-038: fundo do OpenStreetMap, as RPAs pelo limite oficial e os pontos da
-// Defesa Civil por cima.
-export function MapaLeaflet({ rpas, areas, camada, mostrarAreas }: MapaLeafletProps) {
-  // Abre enquadrado nas RPAs; sem limite gravado, no centro do Recife
-  const limites = enquadramento(rpas)
+// DEC-038, DEC-048: fundo do OpenStreetMap, os Distritos Sanitários pelo limite
+// oficial e os pontos da Defesa Civil por cima.
+export function MapaLeaflet({ distritos, areas, camada, mostrarAreas }: MapaLeafletProps) {
+  // Abre enquadrado nos distritos; sem limite gravado, no centro do Recife
+  const limites = enquadramento(distritos)
   const visao = limites
     ? { bounds: limites, boundsOptions: { padding: [12, 12] as [number, number] } }
     : { center: CENTRO_DO_RECIFE, zoom: 11 }
@@ -35,35 +36,36 @@ export function MapaLeaflet({ rpas, areas, camada, mostrarAreas }: MapaLeafletPr
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
-      {rpas.map((rpa) =>
-        rpa.limite ? (
+      {distritos.map((distrito) =>
+        distrito.limite ? (
           // O GeoJSON do react-leaflet não refaz o estilo sozinho: a chave
           // com a camada recria a forma quando ela muda
           <GeoJSON
-            key={`${rpa.rpa}-${camada}`}
-            data={rpa.limite}
-            // Área prioritária (RN-016, REQ-003 #2): contorno grosso
+            key={`${distrito.numero}-${camada}`}
+            data={distrito.limite}
+            // Área prioritária (RN-017, REQ-003 #2): contorno grosso
             style={{
               color: '#1e293b',
-              weight: rpa.prioridade === null ? 1.5 : 4,
+              weight: distrito.prioridade === null ? 1.5 : 4,
               fillOpacity: 0.45,
               fillColor:
-                camada === 'alerta' ? corDoAlerta(rpa.alerta_nivel) : corDaChuva(rpa.chuva_24h_mm),
+                camada === 'alerta'
+                  ? corDoAlerta(distrito.alerta_nivel)
+                  : corDaChuva(distrito.chuva_24h_mm),
             }}
           >
             <Tooltip sticky>
-              <strong>{rpa.nome}</strong>
+              <strong>{distrito.nome}</strong>
               <br />
-              População: {rpa.populacao === null ? '—' : formatarNumero(rpa.populacao)}
+              População: {distrito.populacao === null ? '—' : formatarNumero(distrito.populacao)}
               <br />
-              Chuva 24 h:{' '}
-              {rpa.chuva_24h_mm === null ? 'sem leitura' : `${formatarNumero(rpa.chuva_24h_mm)} mm`}
+              Chuva 24 h: {rotuloDaChuva(distrito)}
               <br />
-              Alerta: {rpa.alerta_nivel ?? 'nenhum ativo'}
-              {rpa.prioridade !== null && (
+              Alerta: {distrito.alerta_nivel ?? 'nenhum ativo'}
+              {distrito.prioridade !== null && (
                 <>
                   <br />
-                  Área prioritária: {rotuloDaPrioridade(rpa.prioridade)}
+                  Área prioritária: {rotuloDaPrioridade(distrito.prioridade)}
                 </>
               )}
             </Tooltip>

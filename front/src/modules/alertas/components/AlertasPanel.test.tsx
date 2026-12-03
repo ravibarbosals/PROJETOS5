@@ -20,7 +20,7 @@ const alerta: Alerta = {
   id: 10,
   nivel: 'ALTO',
   parametro: { id: 3, variavel: 'chuva_1h', limiar: 50 },
-  territorio: 'RPA-1',
+  territorio: 'DS I',
   valor_lido: 62.5,
   valor_maximo: 62.5,
   fonte: 'APAC',
@@ -38,7 +38,7 @@ const alerta: Alerta = {
 const encerrado: Alerta = {
   ...alerta,
   id: 11,
-  territorio: 'RPA-2',
+  territorio: 'DS II',
   status: 'ENCERRADO',
   encerrado_em: '2026-10-24T20:00:00Z',
   motivo_encerramento: 'INVALIDADO',
@@ -70,7 +70,7 @@ describe('AlertasPanel (MOD-002, PR-009)', () => {
   it('mostra os ativos por padrão, com máximo, limiar e disparo no horário do Recife', async () => {
     renderWithQuery(<AlertasPanel />)
 
-    const linha = (await screen.findByText('RPA-1')).closest('tr')!
+    const linha = (await screen.findByText('DS I')).closest('tr')!
     expect(within(linha).getByText('ALTO')).toBeInTheDocument()
     expect(within(linha).getByText('62,5')).toBeInTheDocument()
     expect(within(linha).getByText('/ 50')).toBeInTheDocument()
@@ -80,7 +80,7 @@ describe('AlertasPanel (MOD-002, PR-009)', () => {
 
   it('troca para o histórico de encerrados e para todos', async () => {
     renderWithQuery(<AlertasPanel />)
-    await screen.findByText('RPA-1')
+    await screen.findByText('DS I')
 
     await userEvent.click(screen.getByRole('tab', { name: 'Encerrados' }))
     expect(listarMock).toHaveBeenLastCalledWith({ page: 1, status: 'ENCERRADO' })
@@ -100,7 +100,7 @@ describe('AlertasPanel (MOD-002, PR-009)', () => {
     listarMock.mockResolvedValue(pagina([escalonado]))
     renderWithQuery(<AlertasPanel />)
 
-    const linha = (await screen.findByText('RPA-1')).closest('tr')!
+    const linha = (await screen.findByText('DS I')).closest('tr')!
     expect(within(linha).getByText('Chuva (mm)')).toBeInTheDocument()
     expect(within(linha).getByText('72,8')).toBeInTheDocument()
     expect(within(linha).getByText('/ 60')).toBeInTheDocument()
@@ -113,9 +113,9 @@ describe('AlertasPanel (MOD-002, PR-009)', () => {
     )
     renderWithQuery(<AlertasPanel />)
 
-    const ativo = (await screen.findByText('RPA-1')).closest('tr')!
+    const ativo = (await screen.findByText('DS I')).closest('tr')!
     expect(within(ativo).getByText('Ativo · prorrogado')).toBeInTheDocument()
-    const fechado = screen.getByText('RPA-2').closest('tr')!
+    const fechado = screen.getByText('DS II').closest('tr')!
     expect(within(fechado).getByText('Invalidado')).toBeInTheDocument()
   })
 
@@ -176,7 +176,7 @@ describe('AlertasPanel (MOD-002, PR-009)', () => {
     listarMock.mockResolvedValue(pagina([encerrado]))
     renderWithQuery(<AlertasPanel acoes={[...TODAS]} />)
 
-    await screen.findByText('RPA-2')
+    await screen.findByText('DS II')
     expect(screen.queryByRole('columnheader', { name: 'Ações' })).not.toBeInTheDocument()
   })
 
@@ -190,7 +190,7 @@ describe('AlertasPanel (MOD-002, PR-009)', () => {
     it('sem ações permitidas, só consulta', async () => {
       renderWithQuery(<AlertasPanel />)
 
-      await screen.findByText('RPA-1')
+      await screen.findByText('DS I')
       expect(screen.queryByRole('button', { name: /Agir/ })).not.toBeInTheDocument()
     })
 
@@ -198,7 +198,7 @@ describe('AlertasPanel (MOD-002, PR-009)', () => {
       listarMock.mockResolvedValue(pagina([alerta, encerrado]))
       renderWithQuery(<AlertasPanel acoes={[...TODAS]} />)
 
-      await screen.findByText('RPA-1')
+      await screen.findByText('DS I')
       expect(screen.getAllByRole('button', { name: /Agir sobre/ })).toHaveLength(1)
     })
 

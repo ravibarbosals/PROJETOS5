@@ -1,5 +1,6 @@
 import type { NivelAlerta } from '@/modules/alertas/types'
-import type { FonteDoMapa, RpaMapa } from '@/modules/mapa/types'
+import { formatarNumero } from '@/lib/format'
+import type { DistritoMapa, FonteDoMapa } from '@/modules/mapa/types'
 
 // Cores e faixas do mapa da EST-01 (DEC-038). O Leaflet desenha fora do CSS do
 // tema, então as cores são valores fixos.
@@ -35,12 +36,19 @@ const FAIXAS_CHUVA: { abaixoDe: number; rotulo: string; cor: string }[] = [
 
 export const LEGENDA_CHUVA: ItemLegenda[] = [
   ...FAIXAS_CHUVA.map(({ rotulo, cor }) => ({ rotulo, cor })),
-  { rotulo: 'Sem leitura', cor: SEM_DADO },
+  { rotulo: 'Sem leitura ou sem pluviômetro', cor: SEM_DADO },
 ]
 
 export function corDaChuva(mm: number | null): string {
   if (mm === null) return SEM_DADO
   return FAIXAS_CHUVA.find((f) => mm < f.abaixoDe)!.cor
+}
+
+// DEC-049: distrito sem pluviômetro não é "sem chuva" nem "sem leitura"
+export function rotuloDaChuva(distrito: DistritoMapa): string {
+  if (distrito.pluviometros === 0) return 'sem pluviômetro'
+  if (distrito.chuva_24h_mm === null) return 'sem leitura'
+  return `${formatarNumero(distrito.chuva_24h_mm)} mm`
 }
 
 // Níveis da Defesa Civil: 4 é o mais grave
@@ -64,23 +72,23 @@ export function rotuloDoRisco(nivel: number | null): string {
   return nivel === null ? 'Sem nível' : `Nível ${nivel}`
 }
 
-// Total do Recife: só quando todas as RPAs têm população
-export function populacaoTotal(rpas: RpaMapa[]): number | null {
-  if (rpas.length === 0 || rpas.some((r) => r.populacao === null)) return null
-  return rpas.reduce((soma, r) => soma + (r.populacao ?? 0), 0)
+// Total do Recife: só quando todos os distritos têm população
+export function populacaoTotal(distritos: DistritoMapa[]): number | null {
+  if (distritos.length === 0 || distritos.some((d) => d.populacao === null)) return null
+  return distritos.reduce((soma, d) => soma + (d.populacao ?? 0), 0)
 }
 
-// RN-016: as RPAs prioritárias (com alerta ativo nelas), na ordem da API
-export function areasPrioritarias(rpas: RpaMapa[]): RpaMapa[] {
-  return rpas
-    .filter((r) => r.prioridade !== null)
+// RN-017: os distritos prioritários (com alerta ativo neles), na ordem da API
+export function areasPrioritarias(distritos: DistritoMapa[]): DistritoMapa[] {
+  return distritos
+    .filter((d) => d.prioridade !== null)
     .sort((a, b) => (a.prioridade ?? 0) - (b.prioridade ?? 0))
 }
 
-// RN-016 #4 (EST-03): pessoas em risco = população residente das prioritárias
-// (PR-030); RPA sem população não soma
-export function pessoasEmRisco(rpas: RpaMapa[]): number {
-  return areasPrioritarias(rpas).reduce((soma, r) => soma + (r.populacao ?? 0), 0)
+// RN-017 #4 (EST-03): pessoas em risco = população residente dos prioritários
+// (PR-030); distrito sem população não soma
+export function pessoasEmRisco(distritos: DistritoMapa[]): number {
+  return areasPrioritarias(distritos).reduce((soma, d) => soma + (d.populacao ?? 0), 0)
 }
 
 export function rotuloDaPrioridade(prioridade: number | null): string {
@@ -93,11 +101,11 @@ export function atualizacaoDaFonte(fontes: FonteDoMapa[], fonte: string): string
 }
 
 // Retângulo [sul-oeste, nordeste] em latitude/longitude que contém os limites
-// das RPAs, para o mapa abrir enquadrado; null sem nenhum limite gravado
+// dos distritos, para o mapa abrir enquadrado; null sem nenhum limite gravado
 export function enquadramento(
-  rpas: RpaMapa[],
+  distritos: DistritoMapa[],
 ): [[number, number], [number, number]] | null {
-  const pontos = rpas.flatMap((r) => r.limite?.coordinates.flat(2) ?? [])
+  const pontos = distritos.flatMap((d) => d.limite?.coordinates.flat(2) ?? [])
   if (pontos.length === 0) return null
   const lats = pontos.map(([, lat]) => lat)
   const lons = pontos.map(([lon]) => lon)

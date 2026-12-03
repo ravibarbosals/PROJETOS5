@@ -20,7 +20,7 @@ import { useNomesDeTerritorio } from '@/modules/territorios/hooks/useTerritorios
 import { TERRITORIO_PADRAO } from '@/modules/territorios/types'
 
 // REQ-008 (parte meteorológica): cartões da PR-013 e gráfico do período, do
-// Recife inteiro ou de uma RPA (DEC-035).
+// Recife inteiro ou de um distrito sanitário (DEC-048).
 export function LeiturasClimaticasPanel() {
   const [periodo, setPeriodo] = useState<Periodo>('24h')
   const [territorio, setTerritorio] = useState(TERRITORIO_PADRAO)

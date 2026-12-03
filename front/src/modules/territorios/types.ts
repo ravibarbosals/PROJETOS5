@@ -1,12 +1,12 @@
-// GET /territorios (MOD-005, DEC-035): o Recife e as 6 RPAs.
-export type TipoTerritorio = 'MUNICIPIO' | 'RPA'
+// GET /territorios (MOD-005, DEC-048): o Recife e os 8 Distritos Sanitários.
+export type TipoTerritorio = 'MUNICIPIO' | 'DS'
 
 export interface Territorio {
   nome: string
   tipo: TipoTerritorio
-  /** O Recife para as RPAs; null no município */
+  /** O Recife para os distritos; null no município */
   pai: string | null
 }
 
-// Território da visão geral (DEC-035), usado enquanto o catálogo carrega.
+// Território da visão geral (DEC-048), usado enquanto o catálogo carrega.
 export const TERRITORIO_PADRAO = 'Recife'

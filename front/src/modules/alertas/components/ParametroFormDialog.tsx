@@ -73,7 +73,7 @@ function lerJanela(texto: string): number | null {
 function ParametroForm({ parametro, onDone }: { parametro?: ParametroAlerta; onDone: () => void }) {
   const [variavel, setVariavel] = useState(parametro?.variavel ?? VARIAVEIS_GOLD[0])
   const [territorio, setTerritorio] = useState(parametro?.territorio ?? TERRITORIO_PADRAO)
-  // Recife e RPAs do catálogo do gold (DEC-035); a API recusa outro nome.
+  // Recife e distritos do catálogo do gold (DEC-048); a API recusa outro nome.
   const catalogo = useNomesDeTerritorio()
   const [limiar, setLimiar] = useState(parametro ? numeroParaCampo(parametro.limiar) : '')
   const [limiarSaida, setLimiarSaida] = useState(

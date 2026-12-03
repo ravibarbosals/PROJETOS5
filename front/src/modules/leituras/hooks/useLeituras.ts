@@ -7,7 +7,7 @@ export const leiturasKeys = {
 }
 
 // A pipeline grava de hora em hora (DEC-026): recarrega a cada 5 minutos. O
-// Recife inclui as leituras das RPAs (DEC-035).
+// Recife inclui as leituras dos distritos (DEC-048).
 export function useLeiturasQuery(periodo: Periodo, territorio: string) {
   return useQuery({
     queryKey: leiturasKeys.consulta(periodo, territorio),

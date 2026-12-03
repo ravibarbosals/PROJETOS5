@@ -33,7 +33,7 @@ const alterarMock = vi.mocked(alterarParametro)
 const parametro: ParametroAlerta = {
   id: 3,
   variavel: 'chuva_1h',
-  territorio: 'RPA-1',
+  territorio: 'DS I',
   limiar: 50,
   limiar_saida: 20,
   janela_horas: 3,
@@ -60,7 +60,7 @@ describe('ParametrosPanel', () => {
     expect(screen.queryByRole('button', { name: 'Novo parâmetro' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Inativar' })).not.toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Histórico de chuva_1h em RPA-1' }),
+      screen.getByRole('button', { name: 'Histórico de chuva_1h em DS I' }),
     ).toBeInTheDocument()
   })
 
@@ -110,8 +110,8 @@ describe('ParametrosPanel', () => {
         .getAllByRole('option')
         .map((o) => o.textContent),
     ).toEqual(['Chuva (mm)', 'Temperatura (°C)', 'Umidade (%)', 'Pressão (hPa)'])
-    // DEC-035: o catálogo do gold, o Recife primeiro.
-    await waitFor(() => expect(opcoes('Território')).toHaveLength(7))
+    // DEC-048: o catálogo do gold, o Recife primeiro.
+    await waitFor(() => expect(opcoes('Território')).toHaveLength(9))
     expect(opcoes('Território')).toEqual(TERRITORIOS.map((t) => t.nome))
     expect(opcoes('Nível')).toEqual(['MODERADO', 'ALTO'])
   })
@@ -167,13 +167,13 @@ describe('ParametrosPanel', () => {
     renderWithQuery(<ParametrosPanel podeEditar />)
 
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Editar chuva_1h em RPA-1' }),
+      await screen.findByRole('button', { name: 'Editar chuva_1h em DS I' }),
     )
     const dialogo = screen.getByRole('dialog')
     expect(within(dialogo).getByLabelText('Variável')).toBeDisabled()
     expect(within(dialogo).getByLabelText('Território')).toBeDisabled()
     expect(within(dialogo).getByLabelText('Variável')).toHaveValue('chuva_1h')
-    expect(within(dialogo).getByLabelText('Território')).toHaveValue('RPA-1')
+    expect(within(dialogo).getByLabelText('Território')).toHaveValue('DS I')
     expect(within(dialogo).getByLabelText('Limiar')).toHaveValue('50')
 
     const limiar = within(dialogo).getByLabelText('Limiar')
@@ -221,7 +221,7 @@ describe('ParametrosPanel', () => {
     renderWithQuery(<ParametrosPanel podeEditar={false} />)
 
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Histórico de chuva_1h em RPA-1' }),
+      await screen.findByRole('button', { name: 'Histórico de chuva_1h em DS I' }),
     )
     const dialogo = screen.getByRole('dialog')
 

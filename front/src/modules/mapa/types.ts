@@ -1,24 +1,28 @@
 import type { NivelAlerta } from '@/modules/alertas/types'
 
-// GET /mapa (MOD-005, DEC-038, TASK-062).
-export interface LimiteRpa {
+// GET /mapa (MOD-005, DEC-038, DEC-048, TASK-062, TASK-085).
+export interface LimiteDistrito {
   type: 'MultiPolygon'
   /** Longitude/latitude, na ordem do GeoJSON */
   coordinates: number[][][][]
 }
 
-export interface RpaMapa {
+export interface DistritoMapa {
+  /** "DS I" a "DS VIII" */
   nome: string
-  rpa: number
+  /** Número do Distrito Sanitário, 1 a 8 */
+  numero: number
   /** null enquanto a pipeline não gravou o limite */
-  limite: LimiteRpa | null
+  limite: LimiteDistrito | null
   /** População residente, Censo 2022 (PR-030) */
   populacao: number | null
-  /** Maior acumulado de 24 h entre as estações da RPA (DEC-034) */
+  /** Maior acumulado de 24 h entre os pluviômetros do distrito (DEC-034) */
   chuva_24h_mm: number | null
-  /** Maior nível entre os alertas ativos da própria RPA */
+  /** Pluviômetros com leitura em 7 dias; 0 = distrito sem pluviômetro (DEC-049) */
+  pluviometros: number
+  /** Maior nível entre os alertas ativos do próprio distrito */
   alerta_nivel: NivelAlerta | null
-  /** Posição entre as áreas prioritárias (RN-016), 1 = maior população; null se não é */
+  /** Posição entre as áreas prioritárias (RN-017), 1 = maior população; null se não é */
   prioridade: number | null
 }
 
@@ -41,10 +45,10 @@ export interface FonteDoMapa {
 }
 
 export interface Mapa {
-  rpas: RpaMapa[]
+  distritos: DistritoMapa[]
   areas_risco: AreaRisco[]
   fontes: FonteDoMapa[]
 }
 
-// O que pinta as RPAs (DEC-038)
-export type CamadaRpa = 'alerta' | 'chuva'
+// O que pinta os distritos (DEC-038)
+export type CamadaDistrito = 'alerta' | 'chuva'

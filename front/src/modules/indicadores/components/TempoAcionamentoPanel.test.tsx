@@ -22,7 +22,7 @@ const dados: TempoAcionamento = {
     {
       id: 10,
       variavel: 'chuva_1h',
-      territorio: 'RPA-1',
+      territorio: 'DS I',
       nivel: 'ALTO',
       disparado_em: '2026-10-24T13:00:00Z',
       primeira_acao_em: '2026-10-24T13:38:00Z',
@@ -31,7 +31,7 @@ const dados: TempoAcionamento = {
     {
       id: 11,
       variavel: 'nivel_rio',
-      territorio: 'RPA-2',
+      territorio: 'DS II',
       nivel: 'MEDIO',
       disparado_em: '2026-10-24T14:00:00Z',
       primeira_acao_em: null,
@@ -63,18 +63,18 @@ describe('TempoAcionamentoPanel (REQ-018, RN-006)', () => {
   it('lista cada alerta com o seu tempo, ou "Sem ação"', async () => {
     renderWithQuery(<TempoAcionamentoPanel />)
 
-    const comAcao = (await screen.findByText('RPA-1')).closest('tr')!
+    const comAcao = (await screen.findByText('DS I')).closest('tr')!
     expect(within(comAcao).getByText('24/10/2026 10:38')).toBeInTheDocument()
     expect(within(comAcao).getByText('38 min')).toBeInTheDocument()
 
-    const semAcao = screen.getByText('RPA-2').closest('tr')!
+    const semAcao = screen.getByText('DS II').closest('tr')!
     expect(within(semAcao).getByText('Sem ação')).toBeInTheDocument()
     expect(within(semAcao).getByText('—')).toBeInTheDocument()
   })
 
   it('começa em 7 dias e troca o período (PR-018)', async () => {
     renderWithQuery(<TempoAcionamentoPanel />)
-    await screen.findByText('RPA-1')
+    await screen.findByText('DS I')
     expect(horasDoIntervalo(0)).toBe(24 * 7)
 
     await userEvent.click(screen.getByRole('tab', { name: '30 dias' }))

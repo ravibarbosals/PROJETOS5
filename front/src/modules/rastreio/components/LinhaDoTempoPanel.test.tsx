@@ -23,7 +23,7 @@ const alertaAtivo: Alerta = {
   id: 10,
   nivel: 'ALTO',
   parametro: { id: 3, variavel: 'chuva_1h', limiar: 50 },
-  territorio: 'RPA-1',
+  territorio: 'DS I',
   valor_lido: 62.5,
   valor_maximo: 62.5,
   fonte: 'APAC',
@@ -56,7 +56,7 @@ const linha: LinhaDoTempo = {
       alerta: {
         id: 10,
         variavel: 'chuva_1h',
-        territorio: 'RPA-1',
+        territorio: 'DS I',
         nivel: 'ALTO',
         limiar: 50,
         valor_lido: 62.5,
@@ -88,7 +88,7 @@ describe('LinhaDoTempoPanel (REQ-006, FLX-003)', () => {
     const lista = await screen.findByRole('list', { name: 'Linha do tempo' })
     const itens = within(lista).getAllByRole('listitem')
     expect(itens[0]).toHaveTextContent('24/10/2026 10:00')
-    expect(itens[0]).toHaveTextContent('Alerta ALTO · chuva_1h em RPA-1')
+    expect(itens[0]).toHaveTextContent('Alerta ALTO · chuva_1h em DS I')
     expect(itens[1]).toHaveTextContent('Equipe enviada — Camila Rocha · alerta #10')
   })
 
@@ -121,7 +121,7 @@ describe('LinhaDoTempoPanel (REQ-006, FLX-003)', () => {
     await userEvent.type(screen.getByLabelText('O que foi feito'), '  Equipe enviada ')
     await userEvent.selectOptions(
       await screen.findByLabelText('Alerta relacionado'),
-      '#10 · ALTO · chuva_1h em RPA-1',
+      '#10 · ALTO · chuva_1h em DS I',
     )
     await userEvent.click(screen.getByRole('button', { name: 'Registrar ação' }))
 

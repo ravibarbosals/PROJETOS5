@@ -11,19 +11,22 @@ import {
   LEGENDA_RISCO,
   pessoasEmRisco,
   populacaoTotal,
+  rotuloDaChuva,
   rotuloDaPrioridade,
   rotuloDoRisco,
 } from '@/modules/mapa/camadas'
-import type { RpaMapa } from '@/modules/mapa/types'
+import type { DistritoMapa } from '@/modules/mapa/types'
 
-const rpa = (populacao: number | null): RpaMapa => ({
-  nome: 'RPA 1 - Centro',
-  rpa: 1,
+const distrito = (populacao: number | null, extra: Partial<DistritoMapa> = {}): DistritoMapa => ({
+  nome: 'DS I',
+  numero: 1,
   limite: null,
   populacao,
   chuva_24h_mm: null,
+  pluviometros: 2,
   alerta_nivel: null,
   prioridade: null,
+  ...extra,
 })
 
 const cor = (legenda: { rotulo: string; cor: string }[], rotulo: string) =>
@@ -44,9 +47,19 @@ describe('camadas do mapa (DEC-038)', () => {
     [25, '25 a 50 mm'],
     [50, '50 mm ou mais'],
     [180, '50 mm ou mais'],
-    [null, 'Sem leitura'],
+    [null, 'Sem leitura ou sem pluviômetro'],
   ])('chuva de %s mm cai na faixa "%s" (PR-031)', (mm, faixa) => {
     expect(corDaChuva(mm)).toBe(cor(LEGENDA_CHUVA, faixa))
+  })
+
+  it('diz "sem pluviômetro" no distrito sem estação, e não "sem leitura" (DEC-049)', () => {
+    expect(rotuloDaChuva(distrito(1, { pluviometros: 0 }))).toBe('sem pluviômetro')
+    expect(rotuloDaChuva(distrito(1, { pluviometros: 0, chuva_24h_mm: 3 }))).toBe(
+      'sem pluviômetro',
+    )
+    expect(rotuloDaChuva(distrito(1))).toBe('sem leitura')
+    expect(rotuloDaChuva(distrito(1, { chuva_24h_mm: 12.4 }))).toBe('12,4 mm')
+    expect(rotuloDaChuva(distrito(1, { chuva_24h_mm: 0 }))).toBe('0 mm')
   })
 
   it('pinta o ponto de risco pelo nível da Defesa Civil', () => {
@@ -57,9 +70,9 @@ describe('camadas do mapa (DEC-038)', () => {
     expect(rotuloDoRisco(null)).toBe('Sem nível')
   })
 
-  it('soma a população do Recife só com todas as RPAs (PR-030)', () => {
-    expect(populacaoTotal([rpa(73_764), rpa(372_982)])).toBe(446_746)
-    expect(populacaoTotal([rpa(73_764), rpa(null)])).toBeNull()
+  it('soma a população do Recife só com todos os distritos (PR-030)', () => {
+    expect(populacaoTotal([distrito(73_764), distrito(244_453)])).toBe(318_217)
+    expect(populacaoTotal([distrito(73_764), distrito(null)])).toBeNull()
     expect(populacaoTotal([])).toBeNull()
   })
 
@@ -70,11 +83,9 @@ describe('camadas do mapa (DEC-038)', () => {
     expect(atualizacaoDaFonte(fontes, 'ibge_populacao')).toBeNull()
   })
 
-  it('enquadra os limites das RPAs, e null sem limite gravado', () => {
-    const comLimite = (coordenadas: number[][]): RpaMapa => ({
-      ...rpa(1),
-      limite: { type: 'MultiPolygon', coordinates: [[coordenadas]] },
-    })
+  it('enquadra os limites dos distritos, e null sem limite gravado', () => {
+    const comLimite = (coordenadas: number[][]): DistritoMapa =>
+      distrito(1, { limite: { type: 'MultiPolygon', coordinates: [[coordenadas]] } })
 
     expect(
       enquadramento([
@@ -83,26 +94,26 @@ describe('camadas do mapa (DEC-038)', () => {
           [-34.9, -8.1],
         ]),
         comLimite([[-34.87, -7.93]]),
-        rpa(1),
+        distrito(1),
       ]),
     ).toEqual([
       [-8.15, -34.95],
       [-7.93, -34.87],
     ])
-    expect(enquadramento([rpa(1)])).toBeNull()
+    expect(enquadramento([distrito(1)])).toBeNull()
   })
 
-  it('lista as prioritárias na ordem da API e soma a população delas (RN-016)', () => {
-    const rpas: RpaMapa[] = [
-      { ...rpa(73_764), rpa: 1, prioridade: 2 },
-      { ...rpa(220_000), rpa: 2 },
-      { ...rpa(null), rpa: 3, prioridade: 3 },
-      { ...rpa(372_982), rpa: 6, prioridade: 1 },
+  it('lista os prioritários na ordem da API e soma a população deles (RN-017)', () => {
+    const distritos: DistritoMapa[] = [
+      distrito(73_764, { numero: 1, prioridade: 2 }),
+      distrito(210_249, { numero: 2 }),
+      distrito(null, { numero: 3, prioridade: 3 }),
+      distrito(244_453, { numero: 6, prioridade: 1 }),
     ]
 
-    expect(areasPrioritarias(rpas).map((r) => r.rpa)).toEqual([6, 1, 3])
-    expect(pessoasEmRisco(rpas)).toBe(446_746)
-    expect(pessoasEmRisco([rpa(100)])).toBe(0)
+    expect(areasPrioritarias(distritos).map((d) => d.numero)).toEqual([6, 1, 3])
+    expect(pessoasEmRisco(distritos)).toBe(318_217)
+    expect(pessoasEmRisco([distrito(100)])).toBe(0)
   })
 
   it('escreve a prioridade como ordinal, e travessão sem prioridade', () => {
