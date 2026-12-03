@@ -8,14 +8,14 @@ import {
 const alerta: AlertaDoEmail = {
   nivel: NivelAlerta.Moderado,
   variavel: 'precipitacao_mm',
-  territorio: 'RPA 6 - Sul',
+  territorio: 'DS VI',
   limiar: 30,
   valorLido: 36.25,
   valorMaximo: 36.25,
   // 09:00 no Recife (UTC-3)
   lidaEm: new Date('2026-11-21T12:00:00Z'),
   fonte: 'openmeteo',
-  estacao: 'rpa6',
+  estacao: 'ds6',
   dthrDisparo: new Date('2026-11-21T12:10:00Z'),
   dthrEscalonamento: null,
 };
@@ -28,9 +28,7 @@ describe('montarEmailDoAlerta', () => {
       EventoAlerta.Disparo,
     );
 
-    expect(assunto).toBe(
-      '[O Vigia] Alerta MODERADO: Precipitação em RPA 6 - Sul',
-    );
+    expect(assunto).toBe('[O Vigia] Alerta MODERADO: Precipitação em DS VI');
     expect(texto).toContain(
       'Alerta MODERADO disparado em 21/11/2026, 09:10 (horário do Recife).',
     );
@@ -39,7 +37,7 @@ describe('montarEmailDoAlerta', () => {
       'Valor que disparou: 36,3 mm, lido em 21/11/2026, 09:00',
     );
     expect(texto).toContain(
-      'Fonte: Open-Meteo (modelo meteorológico), estação rpa6',
+      'Fonte: Open-Meteo (modelo meteorológico), estação ds6',
     );
     expect(texto).not.toContain('CEMADEN');
     expect(texto).not.toContain('Valor máximo');
@@ -70,7 +68,7 @@ describe('montarEmailDoAlerta', () => {
     );
 
     expect(assunto).toBe(
-      '[O Vigia] Alerta escalonado para ALTO: Temperatura em RPA 6 - Sul',
+      '[O Vigia] Alerta escalonado para ALTO: Temperatura em DS VI',
     );
     expect(texto).toContain(
       'subiu para ALTO em 21/11/2026, 12:00 (horário do Recife)',
@@ -85,6 +83,6 @@ describe('montarEmailDoAlerta', () => {
       EventoAlerta.Disparo,
     );
 
-    expect(assunto).toContain('vento_kmh em RPA 6 - Sul');
+    expect(assunto).toContain('vento_kmh em DS VI');
   });
 });

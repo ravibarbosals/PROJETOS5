@@ -15,7 +15,7 @@ function parametro(overrides: Partial<ParametroAlerta> = {}): ParametroAlerta {
   return Object.assign(new ParametroAlerta(), {
     id: 3,
     variavel: 'chuva_1h',
-    territorio: 'RPA-1',
+    territorio: 'DS I',
     limiar: 50,
     limiarSaida: 20,
     janelaHoras: 24,
@@ -54,7 +54,7 @@ function setup(existente: ParametroAlerta | null = parametro()) {
 
 const novo = {
   variavel: 'chuva_1h',
-  territorio: 'RPA-1',
+  territorio: 'DS I',
   limiar: 50,
   limiar_saida: 20,
   janela_horas: 24,
@@ -70,7 +70,7 @@ describe('ParametroAlertaService (RN-001)', () => {
     expect(dataSource.transaction).toHaveBeenCalledTimes(1);
     expect(manager.save.mock.calls[0][0]).toMatchObject({
       variavel: 'chuva_1h',
-      territorio: 'RPA-1',
+      territorio: 'DS I',
       limiar: 50,
       limiarSaida: 20,
       janelaHoras: 24,
@@ -185,7 +185,7 @@ describe('ParametroAlertaService (RN-001)', () => {
     expect(erro).toBeInstanceOf(BusinessRuleException);
     expect(erro.getStatus()).toBe(HttpStatus.UNPROCESSABLE_ENTITY);
     expect(erro.businessRuleCode).toBe('TERRITORIO_DESCONHECIDO');
-    expect(territorios.existe).toHaveBeenCalledWith('RPA-1');
+    expect(territorios.existe).toHaveBeenCalledWith('DS I');
     expect(dataSource.transaction).not.toHaveBeenCalled();
   });
 

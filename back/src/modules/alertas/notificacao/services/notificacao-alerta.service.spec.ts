@@ -14,13 +14,13 @@ const alerta = {
   id: 7,
   nivel: NivelAlerta.Alto,
   variavel: 'temperatura_c',
-  territorio: 'RPA 6 - Sul',
+  territorio: 'DS VI',
   limiar: 20,
   valorLido: 31,
   valorMaximo: 31,
   lidaEm: new Date('2026-11-21T12:00:00Z'),
   fonte: 'openmeteo',
-  estacao: 'rpa6',
+  estacao: 'ds6',
   dthrDisparo: new Date('2026-11-21T12:10:00Z'),
   dthrEscalonamento: null,
 } as Alerta;
@@ -76,7 +76,7 @@ describe('NotificacaoAlertaService', () => {
       'tecnico@exemplo.gov.br',
     ]);
     expect(email.enviar.mock.calls[0][0].assunto).toBe(
-      '[O Vigia] Alerta ALTO: Temperatura em RPA 6 - Sul',
+      '[O Vigia] Alerta ALTO: Temperatura em DS VI',
     );
   });
 

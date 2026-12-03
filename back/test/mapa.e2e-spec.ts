@@ -18,18 +18,30 @@ import { logado } from './helpers/e2e-usuarios';
 const horasAtras = (horas: number) =>
   new Date(Date.now() - horas * 60 * 60 * 1000);
 
-interface RpaMapa {
+interface DistritoMapa {
   nome: string;
-  rpa: number;
+  numero: number;
   limite: unknown;
   populacao: number | null;
   chuva_24h_mm: number | null;
+  pluviometros: number;
   alerta_nivel: string | null;
   prioridade: number | null;
 }
 
-// MOD-005, DEC-038, DEC-034, PR-030, PER-011 (TASK-062). As somas e o join
-// com os alertas só rodam num banco de verdade.
+const NOMES = [
+  'DS I',
+  'DS II',
+  'DS III',
+  'DS IV',
+  'DS V',
+  'DS VI',
+  'DS VII',
+  'DS VIII',
+];
+
+// MOD-005, DEC-038, DEC-034, DEC-048, DEC-049, PR-030, PER-011 (TASK-062,
+// TASK-085). As somas e o join com os alertas só rodam num banco de verdade.
 describe('Mapa da EST-01 (e2e)', () => {
   let app: AppE2e;
   let token: string;
@@ -53,28 +65,25 @@ describe('Mapa da EST-01 (e2e)', () => {
       .get('/mapa')
       .set('Authorization', `Bearer ${token}`);
 
-  const rpa = async (numero: number): Promise<RpaMapa> => {
+  const distritos = async (): Promise<DistritoMapa[]> => {
     const res = await get().expect(200);
-    return (res.body as { rpas: RpaMapa[] }).rpas[numero - 1];
+    return (res.body as { distritos: DistritoMapa[] }).distritos;
   };
 
-  it('lists the 6 RPAs in order, empty while the pipeline has not run', async () => {
+  const distrito = async (numero: number): Promise<DistritoMapa> =>
+    (await distritos())[numero - 1];
+
+  it('lists the 8 districts in order, empty while the pipeline has not run', async () => {
     const res = await get().expect(200);
 
     expect(res.body).toEqual({
-      rpas: [
-        'RPA 1 - Centro',
-        'RPA 2 - Norte',
-        'RPA 3 - Noroeste',
-        'RPA 4 - Oeste',
-        'RPA 5 - Sudoeste',
-        'RPA 6 - Sul',
-      ].map((nome, i) => ({
+      distritos: NOMES.map((nome, i) => ({
         nome,
-        rpa: i + 1,
+        numero: i + 1,
         limite: null,
         populacao: null,
         chuva_24h_mm: null,
+        pluviometros: 0,
         alerta_nivel: null,
         prioridade: null,
       })),
@@ -83,7 +92,7 @@ describe('Mapa da EST-01 (e2e)', () => {
     });
   });
 
-  it('brings the RPA boundary and the population summed by bairro (PR-030)', async () => {
+  it('brings the district boundary and the population summed by bairro (PR-030)', async () => {
     const limite = {
       type: 'MultiPolygon',
       coordinates: [
@@ -97,22 +106,22 @@ describe('Mapa da EST-01 (e2e)', () => {
         ],
       ],
     };
-    await gravarLimite(app, 6, limite);
+    await gravarLimite(app, 8, limite);
     await inserirPopulacao(app, 'IBURA', 50_000);
     await inserirPopulacao(app, 'JORDAO', 20_000);
     await inserirPopulacao(app, 'SANTO AMARO', 27_103);
 
-    expect(await rpa(6)).toEqual(
+    expect(await distrito(8)).toEqual(
       expect.objectContaining({ limite, populacao: 70_000 }),
     );
-    expect((await rpa(1)).populacao).toBe(27_103);
+    expect((await distrito(1)).populacao).toBe(27_103);
   });
 
   it('rain: accumulates 24h per station and keeps the largest (DEC-034)', async () => {
     const chuva = (estacao: string, valor: number, horas: number) =>
       inserirLeitura(app, {
         estacao,
-        territorio: 'RPA 2 - Norte',
+        territorio: 'DS II',
         variavel: 'precipitacao_mm',
         valor,
         lidaEm: horasAtras(horas),
@@ -123,37 +132,67 @@ describe('Mapa da EST-01 (e2e)', () => {
     await chuva('b', 6, 2);
     await inserirLeitura(app, {
       estacao: 'a',
-      territorio: 'RPA 2 - Norte',
+      territorio: 'DS II',
       variavel: 'temperatura_c',
       valor: 30,
       lidaEm: horasAtras(1),
     });
 
-    expect((await rpa(2)).chuva_24h_mm).toBe(7.5);
-    expect((await rpa(3)).chuva_24h_mm).toBeNull();
+    expect((await distrito(2)).chuva_24h_mm).toBe(7.5);
+    expect((await distrito(3)).chuva_24h_mm).toBeNull();
   });
 
-  it('alert: the highest active level of the RPA itself (DEC-029)', async () => {
+  it('counts the Cemaden rain gauges read in 7 days; zero means no gauge (DEC-049)', async () => {
+    const pluviometro = (estacao: string, territorio: string, horas: number) =>
+      inserirLeitura(app, {
+        fonte: 'cemaden',
+        estacao,
+        territorio,
+        variavel: 'precipitacao_mm',
+        valor: 0,
+        lidaEm: horasAtras(horas),
+      });
+    await pluviometro('p1', 'DS II', 1);
+    await pluviometro('p1', 'DS II', 2);
+    await pluviometro('p2', 'DS II', 100);
+    // Parado há mais de 7 dias: não conta
+    await pluviometro('p3', 'DS II', 24 * 8);
+    await pluviometro('p4', 'DS VI', 3);
+    // Open-Meteo não é pluviômetro
+    await inserirLeitura(app, {
+      estacao: 'ds8',
+      territorio: 'DS VIII',
+      variavel: 'temperatura_c',
+      valor: 30,
+      lidaEm: horasAtras(1),
+    });
+
+    expect((await distritos()).map((d) => d.pluviometros)).toEqual([
+      0, 2, 0, 0, 0, 1, 0, 0,
+    ]);
+  });
+
+  it('alert: the highest active level of the district itself (DEC-029)', async () => {
     const disparadoEm = horasAtras(1);
     await criarAlerta(app, {
       disparadoEm,
-      territorio: 'RPA 4 - Oeste',
+      territorio: 'DS IV',
       nivel: NivelAlerta.Moderado,
     });
     await criarAlerta(app, {
       disparadoEm,
-      territorio: 'RPA 4 - Oeste',
+      territorio: 'DS IV',
       variavel: 'precipitacao_mm',
       nivel: NivelAlerta.Alto,
     });
     await criarAlerta(app, {
       disparadoEm,
-      territorio: 'RPA 5 - Sudoeste',
+      territorio: 'DS V',
       nivel: NivelAlerta.Moderado,
     });
     await criarAlerta(app, {
       disparadoEm,
-      territorio: 'RPA 6 - Sul',
+      territorio: 'DS VI',
       nivel: NivelAlerta.Alto,
       status: StatusAlerta.Encerrado,
       motivoEncerramento: MotivoEncerramento.Normalizado,
@@ -164,56 +203,58 @@ describe('Mapa da EST-01 (e2e)', () => {
       nivel: NivelAlerta.Alto,
     });
 
-    const res = await get().expect(200);
-
-    expect(
-      (res.body as { rpas: RpaMapa[] }).rpas.map((r) => r.alerta_nivel),
-    ).toEqual([null, null, null, 'ALTO', 'MODERADO', null]);
+    expect((await distritos()).map((d) => d.alerta_nivel)).toEqual([
+      null,
+      null,
+      null,
+      'ALTO',
+      'MODERADO',
+      null,
+      null,
+      null,
+    ]);
   });
 
-  it('priority: RPAs with an active alert, largest population first; a Recife alert marks none (RN-016)', async () => {
+  it('priority: districts with an active alert, largest population first; a Recife alert marks none (RN-017)', async () => {
     await inserirPopulacao(app, 'SANTO AMARO', 27_103);
     await inserirPopulacao(app, 'IBURA', 50_000);
     await inserirPopulacao(app, 'JORDAO', 20_000);
     await inserirPopulacao(app, 'BOA VIAGEM', 120_000);
     const disparadoEm = horasAtras(1);
-    for (const territorio of ['RPA 1 - Centro', 'RPA 6 - Sul']) {
+    for (const territorio of ['DS I', 'DS VI', 'DS VIII']) {
       await criarAlerta(app, { disparadoEm, territorio });
     }
     await criarAlerta(app, {
       disparadoEm,
-      territorio: 'RPA 3 - Noroeste',
+      territorio: 'DS III',
       nivel: NivelAlerta.Moderado,
     });
     await criarAlerta(app, { disparadoEm, territorio: 'Recife' });
 
-    const res = await get().expect(200);
-
-    expect(
-      (res.body as { rpas: RpaMapa[] }).rpas.map((r) => [
-        r.populacao,
-        r.prioridade,
-      ]),
-    ).toEqual([
-      [27_103, 2],
-      [null, null],
-      [null, 3],
-      [null, null],
-      [null, null],
-      [190_000, 1],
-    ]);
+    expect((await distritos()).map((d) => [d.populacao, d.prioridade])).toEqual(
+      [
+        [27_103, 3],
+        [null, null],
+        [null, 4],
+        [null, null],
+        [null, null],
+        [120_000, 1],
+        [null, null],
+        [70_000, 2],
+      ],
+    );
   });
 
   it('lists the risk points and the dates of the map sources (RN-007)', async () => {
     await inserirAreaRisco(app, {
-      territorio: 'RPA 6 - Sul',
+      territorio: 'DS VIII',
       bairro: 'JORDAO',
       nivel: 3,
       latitude: -8.128689,
       longitude: -34.950349,
     });
     await inserirAreaRisco(app, {
-      territorio: 'RPA 6 - Sul',
+      territorio: 'DS VIII',
       bairro: 'IBURA',
       nivel: null,
       latitude: -8.12,
@@ -221,6 +262,7 @@ describe('Mapa da EST-01 (e2e)', () => {
     });
     const coletadoEm = horasAtras(2);
     await registrarColeta(app, 'recife_areas_risco', coletadoEm);
+    await registrarColeta(app, 'recife_limites_ds', coletadoEm);
     await registrarColeta(app, 'recife_arboviroses', coletadoEm);
 
     const res = await get().expect(200);
@@ -231,7 +273,7 @@ describe('Mapa da EST-01 (e2e)', () => {
           expect.objectContaining({ bairro: 'IBURA', nivel: null }),
           {
             id: expect.any(Number) as number,
-            territorio: 'RPA 6 - Sul',
+            territorio: 'DS VIII',
             bairro: 'JORDAO',
             localidade: 'Localidade E2E',
             endereco: 'Rua E2E, 1',
@@ -244,6 +286,10 @@ describe('Mapa da EST-01 (e2e)', () => {
         fontes: [
           {
             fonte: 'recife_areas_risco',
+            ultima_atualizacao: coletadoEm.toISOString(),
+          },
+          {
+            fonte: 'recife_limites_ds',
             ultima_atualizacao: coletadoEm.toISOString(),
           },
         ],

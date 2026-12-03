@@ -93,8 +93,8 @@ describe('Avaliação de alertas (e2e)', () => {
     expect(controle.ultimaLidaEm).toEqual(horas(0));
   });
 
-  it('Recife takes the RPA station with the most rain, not the sum of the stations (DEC-034)', async () => {
-    const naRpa =
+  it('Recife takes the district station with the most rain, not the sum of the stations (DEC-034)', async () => {
+    const noDistrito =
       (estacao: string, territorio: string) => (h: number, valor: number) =>
         inserirLeitura(app, {
           estacao,
@@ -103,8 +103,8 @@ describe('Avaliação de alertas (e2e)', () => {
           valor,
           lidaEm: horas(h),
         });
-    const centro = naRpa('rpa1', 'RPA 1 - Centro');
-    const sul = naRpa('rpa6', 'RPA 6 - Sul');
+    const centro = noDistrito('ds1', 'DS I');
+    const sul = noDistrito('ds6', 'DS VI');
     // 3 h: Centro soma 20, Sul soma 32. Somadas dariam 52 (ALTO).
     await centro(-1, 10);
     await centro(0, 10);
@@ -117,23 +117,23 @@ describe('Avaliação de alertas (e2e)', () => {
     expect(alerta).toMatchObject({
       territorio: 'Recife',
       nivel: NivelAlerta.Moderado,
-      estacao: 'rpa6',
+      estacao: 'ds6',
       valorLido: 32,
     });
   });
 
-  it('an RPA parameter does not see the other RPAs (DEC-035)', async () => {
+  it('a district parameter does not see the other districts (DEC-048)', async () => {
     await fonte.getRepository(ParametroAlerta).save({
       variavel: 'precipitacao_mm',
-      territorio: 'RPA 1 - Centro',
+      territorio: 'DS I',
       limiar: 30,
       limiarSaida: 10,
       janelaHoras: 3,
       nivel: NivelAlerta.Moderado,
     });
     await inserirLeitura(app, {
-      estacao: 'rpa6',
-      territorio: 'RPA 6 - Sul',
+      estacao: 'ds6',
+      territorio: 'DS VI',
       variavel: 'precipitacao_mm',
       valor: 40,
       lidaEm: horas(0),

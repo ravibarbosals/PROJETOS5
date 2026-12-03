@@ -3,7 +3,7 @@ import { VariavelClimatica } from '@/modules/paineis/leitura/enums/variavel-clim
 
 // TASK-032: a seção "Situação meteorológica" do boletim (RN-009) com os mesmos
 // números dos cartões da EST-01 (PR-013), sobre as leituras das últimas 24 h.
-// Com várias estações (as RPAs, DEC-035), vale a de maior valor (DEC-034).
+// Com várias estações (os distritos, DEC-048), vale a de maior valor (DEC-034).
 
 export interface LeituraPontual {
   valor: number;

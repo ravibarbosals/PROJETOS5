@@ -19,7 +19,7 @@ function linha(
   return {
     id,
     variavel: 'chuva_1h',
-    territorio: 'RPA-1',
+    territorio: 'DS I',
     nivel: 'ALTO',
     dthr_disparo: new Date(disparo),
     primeira_acao_em: primeiraAcao ? new Date(primeiraAcao) : null,

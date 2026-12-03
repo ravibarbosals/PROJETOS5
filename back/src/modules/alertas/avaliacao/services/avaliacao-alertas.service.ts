@@ -51,7 +51,7 @@ const paraAvaliado = (p: ParametroAlerta): ParametroAvaliado => ({
 // FLX-002 (DEC-015): para cada variável + território com parâmetro ativo ou
 // alerta ativo, lê o gold, decide com avaliarLeitura (RN-012, RN-013, RN-015)
 // e grava. Tudo numa transação, sob uma trava do PostgreSQL. O território
-// inclui as leituras dos filhos (o Recife, as das RPAs), e a série vale a
+// inclui as leituras dos filhos (o Recife, as dos distritos), e a série vale a
 // estação de maior valor (DEC-034). Disparos e escalonamentos vão por e-mail
 // depois do COMMIT, sem esperar o envio (DEC-037).
 @Injectable()

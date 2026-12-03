@@ -126,12 +126,12 @@ describe('Leituras e status das fontes (e2e)', () => {
     ]);
   });
 
-  it('the Recife filter brings the RPAs; an RPA brings only itself (DEC-035)', async () => {
+  it('the Recife filter brings the districts; a district brings only itself (DEC-048)', async () => {
     const lidaEm = horasAtras(1);
     for (const [estacao, territorio, valor] of [
       ['recife', 'Recife', 1],
-      ['rpa1', 'RPA 1 - Centro', 2],
-      ['rpa6', 'RPA 6 - Sul', 3],
+      ['ds1', 'DS I', 2],
+      ['ds6', 'DS VI', 3],
     ] as const) {
       await inserirLeitura(app, {
         estacao,
@@ -153,20 +153,22 @@ describe('Leituras e status das fontes (e2e)', () => {
         .sort();
 
     expect(await valores('Recife')).toEqual([1, 2, 3]);
-    expect(await valores('RPA 6 - Sul')).toEqual([3]);
+    expect(await valores('DS VI')).toEqual([3]);
   });
 
-  it('lists the territories: Recife first, then the 6 RPAs (DEC-035)', async () => {
+  it('lists the territories: Recife first, then the 8 districts in order (DEC-048)', async () => {
     const res = await get('/territorios').expect(200);
 
     expect(res.body).toEqual([
       { nome: 'Recife', tipo: 'MUNICIPIO', pai: null },
-      { nome: 'RPA 1 - Centro', tipo: 'RPA', pai: 'Recife' },
-      { nome: 'RPA 2 - Norte', tipo: 'RPA', pai: 'Recife' },
-      { nome: 'RPA 3 - Noroeste', tipo: 'RPA', pai: 'Recife' },
-      { nome: 'RPA 4 - Oeste', tipo: 'RPA', pai: 'Recife' },
-      { nome: 'RPA 5 - Sudoeste', tipo: 'RPA', pai: 'Recife' },
-      { nome: 'RPA 6 - Sul', tipo: 'RPA', pai: 'Recife' },
+      { nome: 'DS I', tipo: 'DS', pai: 'Recife' },
+      { nome: 'DS II', tipo: 'DS', pai: 'Recife' },
+      { nome: 'DS III', tipo: 'DS', pai: 'Recife' },
+      { nome: 'DS IV', tipo: 'DS', pai: 'Recife' },
+      { nome: 'DS V', tipo: 'DS', pai: 'Recife' },
+      { nome: 'DS VI', tipo: 'DS', pai: 'Recife' },
+      { nome: 'DS VII', tipo: 'DS', pai: 'Recife' },
+      { nome: 'DS VIII', tipo: 'DS', pai: 'Recife' },
     ]);
   });
 

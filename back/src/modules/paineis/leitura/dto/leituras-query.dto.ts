@@ -14,7 +14,7 @@ export class LeiturasQueryDto {
   @IsEnum(VariavelClimatica, { message: 'Variável inválida' })
   variavel?: VariavelClimatica;
 
-  /** Território do catálogo (DEC-035); o Recife inclui as RPAs */
+  /** Território do catálogo (DEC-048); o Recife inclui os distritos */
   @IsOptional()
   @IsString({ message: 'Território inválido' })
   @MaxLength(50, { message: 'Território inválido' })

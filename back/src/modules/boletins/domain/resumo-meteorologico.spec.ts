@@ -62,12 +62,12 @@ describe('resumirMeteorologia (TASK-032, PR-013)', () => {
     const P = VariavelClimatica.Precipitacao;
     const U = VariavelClimatica.Umidade;
     const resumo = resumirMeteorologia([
-      leitura(P, 3, '2026-11-20T10:00:00Z', ATUALIZADA, 'rpa1'),
-      leitura(P, 1, '2026-11-20T11:00:00Z', ATUALIZADA, 'rpa1'),
-      leitura(P, 2, '2026-11-20T10:00:00Z', ATUALIZADA, 'rpa6'),
-      leitura(P, 5, '2026-11-20T11:00:00Z', ATUALIZADA, 'rpa6'),
-      leitura(U, 70, '2026-11-20T11:00:00Z', ATUALIZADA, 'rpa1'),
-      leitura(U, 88, '2026-11-20T11:00:00Z', ATUALIZADA, 'rpa6'),
+      leitura(P, 3, '2026-11-20T10:00:00Z', ATUALIZADA, 'ds1'),
+      leitura(P, 1, '2026-11-20T11:00:00Z', ATUALIZADA, 'ds1'),
+      leitura(P, 2, '2026-11-20T10:00:00Z', ATUALIZADA, 'ds6'),
+      leitura(P, 5, '2026-11-20T11:00:00Z', ATUALIZADA, 'ds6'),
+      leitura(U, 70, '2026-11-20T11:00:00Z', ATUALIZADA, 'ds1'),
+      leitura(U, 88, '2026-11-20T11:00:00Z', ATUALIZADA, 'ds6'),
     ]);
 
     expect(resumo).toMatchObject({

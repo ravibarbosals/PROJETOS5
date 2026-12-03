@@ -2,15 +2,15 @@ import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { TerritorioResponseDto } from '@/modules/paineis/territorio/dto/territorio-response.dto';
 
-// Catálogo de territórios do gold (DEC-035), gravado pela pipeline (PR-007).
+// Catálogo de territórios do gold (DEC-048), gravado pela pipeline (PR-007).
 @Injectable()
 export class TerritorioService {
   constructor(private readonly dataSource: DataSource) {}
 
-  // O município primeiro, depois as RPAs em ordem.
+  // O município primeiro, depois os distritos em ordem.
   listar(): Promise<TerritorioResponseDto[]> {
     return this.dataSource.query<TerritorioResponseDto[]>(
-      'SELECT nome, tipo, pai FROM gold.territorio ORDER BY rpa NULLS FIRST, nome',
+      'SELECT nome, tipo, pai FROM gold.territorio ORDER BY numero NULLS FIRST, nome',
     );
   }
 

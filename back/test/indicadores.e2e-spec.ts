@@ -40,15 +40,15 @@ describe('Tempo de acionamento (e2e)', () => {
     const autor = gin.usuario.id;
     const comDuas = await criarAlerta(app, {
       disparadoEm: em('10:00'),
-      territorio: 'RPA-1',
+      territorio: 'DS I',
     });
     const comUma = await criarAlerta(app, {
       disparadoEm: em('11:00'),
-      territorio: 'RPA-2',
+      territorio: 'DS II',
     });
     const semAcao = await criarAlerta(app, {
       disparadoEm: em('12:00'),
-      territorio: 'RPA-3',
+      territorio: 'DS III',
     });
     const foraDoPeriodo = await criarAlerta(app, {
       disparadoEm: new Date('2026-11-03T10:00:00Z'),
@@ -93,7 +93,7 @@ describe('Tempo de acionamento (e2e)', () => {
         {
           id: comDuas.id,
           variavel: 'chuva_1h',
-          territorio: 'RPA-1',
+          territorio: 'DS I',
           nivel: 'ALTO',
           disparado_em: '2026-11-02T10:00:00.000Z',
           primeira_acao_em: '2026-11-02T10:10:00.000Z',
@@ -102,7 +102,7 @@ describe('Tempo de acionamento (e2e)', () => {
         {
           id: comUma.id,
           variavel: 'chuva_1h',
-          territorio: 'RPA-2',
+          territorio: 'DS II',
           nivel: 'ALTO',
           disparado_em: '2026-11-02T11:00:00.000Z',
           primeira_acao_em: '2026-11-02T12:00:00.000Z',
@@ -111,7 +111,7 @@ describe('Tempo de acionamento (e2e)', () => {
         {
           id: semAcao.id,
           variavel: 'chuva_1h',
-          territorio: 'RPA-3',
+          territorio: 'DS III',
           nivel: 'ALTO',
           disparado_em: '2026-11-02T12:00:00.000Z',
           primeira_acao_em: null,

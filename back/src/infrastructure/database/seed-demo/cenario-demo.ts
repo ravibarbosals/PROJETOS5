@@ -449,13 +449,13 @@ export function alertaAtivoDemo(agora: Date): AlertaDemo {
   };
 }
 
-// A chuva vem dos pluviômetros do Cemaden (DEC-045; estação Pina, na RPA 6);
-// as outras variáveis, do Open-Meteo.
+// A chuva vem dos pluviômetros do Cemaden (DEC-045; estação Pina, no DS VI);
+// as outras variáveis, do Open-Meteo (ponto do DS VI, DEC-048).
 export function fonteDemo(variavel: string): {
   fonte: string;
   estacao: string;
 } {
   return variavel === 'precipitacao_mm'
     ? { fonte: 'cemaden', estacao: '261160617A' }
-    : { fonte: 'openmeteo', estacao: 'rpa6' };
+    : { fonte: 'openmeteo', estacao: 'ds6' };
 }

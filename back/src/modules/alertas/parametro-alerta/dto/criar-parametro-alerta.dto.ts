@@ -28,7 +28,7 @@ export class CriarParametroAlertaDto {
   @MaxLength(50, { message: 'Variável inválida' })
   variavel!: string;
 
-  /** Nome do território no catálogo: Recife ou uma RPA (DEC-035) */
+  /** Nome do território no catálogo: Recife ou um distrito (DEC-048) */
   @Transform(trim)
   @IsString({ message: 'Território inválido' })
   @IsNotEmpty({ message: 'Território inválido' })

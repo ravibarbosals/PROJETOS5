@@ -8,28 +8,32 @@ import { PeriodoPainel } from '@/modules/paineis/leitura/enums/periodo-painel.en
 import { VariavelClimatica } from '@/modules/paineis/leitura/enums/variavel-climatica.enum';
 import {
   AreaRiscoDto,
-  LimiteRpaDto,
+  DistritoMapaDto,
+  LimiteDistritoDto,
   MapaResponseDto,
-  RpaMapaDto,
 } from '@/modules/paineis/mapa/dto/mapa-response.dto';
 import { areasPrioritarias } from '@/modules/paineis/mapa/domain/area-prioritaria';
+import { TipoTerritorio } from '@/modules/paineis/territorio/enums/tipo-territorio.enum';
 
 // Fontes que o mapa mostra (DEC-038): a chuva (Cemaden, DEC-045) e as três do
 // gold do mapa
 const FONTES_DO_MAPA = [
   'cemaden',
   'recife_areas_risco',
-  'recife_limites_rpa',
+  'recife_limites_ds',
   'ibge_populacao',
 ];
 
-interface LinhaRpa {
+const FONTE_PLUVIOMETROS = 'cemaden';
+
+interface LinhaDistrito {
   nome: string;
-  rpa: number;
-  limite: LimiteRpaDto | null;
+  numero: number;
+  limite: LimiteDistritoDto | null;
   populacao: number | null;
   // numeric chega do pg como string
   chuva_24h_mm: string | null;
+  pluviometros: number;
   alerta_nivel: NivelAlerta | null;
 }
 
@@ -44,8 +48,8 @@ export class MapaService {
   constructor(private readonly dataSource: DataSource) {}
 
   async montar(agora = new Date()): Promise<MapaResponseDto> {
-    const [rpas, areas, fontes] = await Promise.all([
-      this.rpas(agora),
+    const [distritos, areas, fontes] = await Promise.all([
+      this.distritos(agora),
       this.areasDeRisco(),
       this.dataSource.query<FonteStatusResponseDto[]>(
         `SELECT fonte, ultima_atualizacao FROM gold.fonte_status
@@ -53,20 +57,26 @@ export class MapaService {
         [FONTES_DO_MAPA],
       ),
     ]);
-    return { rpas, areas_risco: areas, fontes };
+    return { distritos, areas_risco: areas, fontes };
   }
 
   // DEC-034: a chuva acumula por estação na janela e vale o maior acumulado.
-  // O alerta do Recife não pinta RPA: não diz em qual delas aconteceu (nem a
-  // torna prioritária, RN-016 #2).
-  private async rpas(agora: Date): Promise<RpaMapaDto[]> {
-    const linhas = await this.dataSource.query<LinhaRpa[]>(
+  // O alerta do Recife não pinta distrito: não diz em qual deles aconteceu
+  // (nem o torna prioritário, RN-017 #2). pluviometros conta as estações do
+  // Cemaden com leitura em 7 dias (DEC-049: distrito sem nenhuma).
+  private async distritos(agora: Date): Promise<DistritoMapaDto[]> {
+    const linhas = await this.dataSource.query<LinhaDistrito[]>(
       `WITH chuva AS (
          SELECT territorio, max(acumulado) AS mm
          FROM (SELECT territorio, sum(valor) AS acumulado
                FROM gold.leitura_climatica
                WHERE variavel = $1 AND lida_em > $2 AND lida_em <= $3
                GROUP BY territorio, fonte, estacao) estacoes
+         GROUP BY territorio),
+       pluviometros AS (
+         SELECT territorio, count(DISTINCT estacao)::int AS total
+         FROM gold.leitura_climatica
+         WHERE fonte = $7 AND variavel = $1 AND lida_em > $8 AND lida_em <= $3
          GROUP BY territorio),
        populacao AS (
          SELECT territorio, sum(populacao)::int AS total
@@ -75,15 +85,16 @@ export class MapaService {
          SELECT territorio,
                 max(CASE nivel WHEN $5::text THEN 2 WHEN $6::text THEN 1 END) AS peso
          FROM app.alerta WHERE status = $4 GROUP BY territorio)
-       SELECT t.nome, t.rpa, t.limite, p.total AS populacao,
-              c.mm AS chuva_24h_mm,
+       SELECT t.nome, t.numero, t.limite, p.total AS populacao,
+              c.mm AS chuva_24h_mm, coalesce(pl.total, 0) AS pluviometros,
               CASE a.peso WHEN 2 THEN $5::text WHEN 1 THEN $6::text END AS alerta_nivel
        FROM gold.territorio t
        LEFT JOIN chuva c ON c.territorio = t.nome
+       LEFT JOIN pluviometros pl ON pl.territorio = t.nome
        LEFT JOIN populacao p ON p.territorio = t.nome
        LEFT JOIN alerta a ON a.territorio = t.nome
-       WHERE t.tipo = 'RPA'
-       ORDER BY t.rpa`,
+       WHERE t.tipo = $9
+       ORDER BY t.numero`,
       [
         VariavelClimatica.Precipitacao,
         inicioDaJanela(PeriodoPainel.Ultimas24Horas, agora),
@@ -91,6 +102,9 @@ export class MapaService {
         StatusAlerta.Ativo,
         NivelAlerta.Alto,
         NivelAlerta.Moderado,
+        FONTE_PLUVIOMETROS,
+        inicioDaJanela(PeriodoPainel.Ultimos7Dias, agora),
+        TipoTerritorio.DistritoSanitario,
       ],
     );
     const prioridades = areasPrioritarias(linhas);
@@ -98,7 +112,7 @@ export class MapaService {
       ...linha,
       chuva_24h_mm:
         linha.chuva_24h_mm === null ? null : Number(linha.chuva_24h_mm),
-      prioridade: prioridades.get(linha.rpa) ?? null,
+      prioridade: prioridades.get(linha.numero) ?? null,
     }));
   }
 

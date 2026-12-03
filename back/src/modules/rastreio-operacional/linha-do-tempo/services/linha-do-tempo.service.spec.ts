@@ -13,7 +13,7 @@ const PERIODO = {
 const ALERTA = Object.assign(new Alerta(), {
   id: 10,
   variavel: 'chuva_1h',
-  territorio: 'RPA-1',
+  territorio: 'DS I',
   nivel: 'ALTO',
   limiar: 50,
   valorLido: 62.5,
@@ -68,7 +68,7 @@ describe('LinhaDoTempoService (RN-005)', () => {
           alerta: {
             id: 10,
             variavel: 'chuva_1h',
-            territorio: 'RPA-1',
+            territorio: 'DS I',
             nivel: 'ALTO',
             limiar: 50,
             valor_lido: 62.5,

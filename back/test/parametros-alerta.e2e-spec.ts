@@ -136,7 +136,7 @@ describe('Parâmetros de alerta (e2e)', () => {
     expect(segunda?.valor_anterior).toEqual(primeira?.valor_novo);
   });
 
-  it('refuses a territory outside the catalog, saving nothing (DEC-035)', async () => {
+  it('refuses a territory outside the catalog, saving nothing (DEC-048)', async () => {
     esperarErro(
       await http()
         .post('/parametros-alerta')
@@ -155,10 +155,10 @@ describe('Parâmetros de alerta (e2e)', () => {
     expect((res.body as { data: Parametro[] }).data).toEqual([]);
   });
 
-  it('creates a parameter for an RPA (DEC-035)', async () => {
-    const parametro = await criar({ ...NOVO, territorio: 'RPA 6 - Sul' });
+  it('creates a parameter for a district (DEC-048)', async () => {
+    const parametro = await criar({ ...NOVO, territorio: 'DS VI' });
 
-    expect(parametro).toMatchObject({ territorio: 'RPA 6 - Sul' });
+    expect(parametro).toMatchObject({ territorio: 'DS VI' });
   });
 
   it('refuses an exit threshold not below the threshold, saving nothing (DEC-029)', async () => {
@@ -183,7 +183,7 @@ describe('Parâmetros de alerta (e2e)', () => {
     const parametro = await criar();
 
     expect(
-      camposInvalidos(await alterar(parametro.id, { territorio: 'RPA-1' })),
+      camposInvalidos(await alterar(parametro.id, { territorio: 'DS I' })),
     ).toEqual(['territorio']);
     expect(
       camposInvalidos(
@@ -239,7 +239,7 @@ describe('Parâmetros de alerta (e2e)', () => {
 
   it('lists only the active ones with the filter', async () => {
     const ativo = await criar();
-    const inativo = await criar({ ...NOVO, territorio: 'RPA 1 - Centro' });
+    const inativo = await criar({ ...NOVO, territorio: 'DS I' });
     await alterar(inativo.id, { ativo: false }).expect(200);
 
     const res = await http()

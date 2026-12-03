@@ -3,7 +3,7 @@ import type { AppE2e } from './e2e-app';
 
 interface DadosLeitura {
   fonte?: string;
-  /** Padrão: o ponto único do Recife, como antes das RPAs (DEC-035) */
+  /** Padrão: o ponto único do Recife, como antes dos territórios (DEC-048) */
   estacao?: string;
   territorio?: string;
   variavel: string;
@@ -127,8 +127,8 @@ export async function inserirAreaRisco(app: AppE2e, dados: DadosAreaRisco) {
   );
 }
 
-// O bairro precisa existir em gold.bairro_rpa (o schema da pipeline já traz
-// os 94 do Recife)
+// O bairro precisa existir em gold.bairro_territorio (o schema da pipeline já
+// traz os 94 do Recife)
 export async function inserirPopulacao(
   app: AppE2e,
   bairro: string,
@@ -137,16 +137,21 @@ export async function inserirPopulacao(
   await app.get(DataSource).query(
     `INSERT INTO gold.populacao_bairro (bairro, territorio, populacao, ano, fonte)
      SELECT bairro, territorio, $2, 2022, 'ibge_populacao'
-     FROM gold.bairro_rpa WHERE bairro = $1`,
+     FROM gold.bairro_territorio WHERE bairro = $1`,
     [bairro, populacao],
   );
 }
 
-export async function gravarLimite(app: AppE2e, rpa: number, limite: object) {
+// Limite de um distrito pelo número (1 a 8)
+export async function gravarLimite(
+  app: AppE2e,
+  numero: number,
+  limite: object,
+) {
   await app
     .get(DataSource)
-    .query('UPDATE gold.territorio SET limite = $1 WHERE rpa = $2', [
-      JSON.stringify(limite),
-      rpa,
-    ]);
+    .query(
+      "UPDATE gold.territorio SET limite = $1 WHERE tipo = 'DS' AND numero = $2",
+      [JSON.stringify(limite), numero],
+    );
 }

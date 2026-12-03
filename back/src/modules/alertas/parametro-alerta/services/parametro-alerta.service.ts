@@ -79,7 +79,7 @@ export class ParametroAlertaService {
   ) {}
 
   // RN-001 #1 e #4: parâmetro e histórico na mesma transação. O território
-  // precisa estar no catálogo (DEC-035); a variável não é conferida com o gold
+  // precisa estar no catálogo (DEC-048); a variável não é conferida com o gold
   // (o formulário só oferece as do gold, TASK-065).
   async criar(
     dados: CriarParametroAlerta,

@@ -94,11 +94,11 @@ describe('Alertas (e2e)', () => {
     const disparadoEm = new Date('2026-11-18T12:05:00Z');
     const primeiro = await criarAlerta(app, {
       disparadoEm,
-      territorio: 'RPA-1',
+      territorio: 'DS I',
     });
 
     await expect(
-      criarAlerta(app, { disparadoEm, territorio: 'RPA-1' }),
+      criarAlerta(app, { disparadoEm, territorio: 'DS I' }),
     ).rejects.toThrow(/uq_alerta_ativo_variavel_territorio/);
 
     await app
@@ -106,7 +106,7 @@ describe('Alertas (e2e)', () => {
       .getRepository(Alerta)
       .update(primeiro.id, { status: StatusAlerta.Encerrado });
     await expect(
-      criarAlerta(app, { disparadoEm, territorio: 'RPA-1' }),
+      criarAlerta(app, { disparadoEm, territorio: 'DS I' }),
     ).resolves.toBeDefined();
   });
 });

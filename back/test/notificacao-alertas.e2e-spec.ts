@@ -55,7 +55,7 @@ describe('Notificação de alertas por e-mail (e2e)', () => {
     });
     const alerta = await criarAlerta(app, {
       disparadoEm: AGORA,
-      territorio: 'RPA 6 - Sul',
+      territorio: 'DS VI',
       variavel: 'precipitacao_mm',
       nivel: NivelAlerta.Alto,
     });
@@ -70,7 +70,7 @@ describe('Notificação de alertas por e-mail (e2e)', () => {
       'comunicacao@e2e.gov.br',
     ]);
     expect(enviados[0].assunto).toBe(
-      '[O Vigia] Alerta ALTO: Precipitação em RPA 6 - Sul',
+      '[O Vigia] Alerta ALTO: Precipitação em DS VI',
     );
   });
 

@@ -1,5 +1,5 @@
-// gold.territorio (DEC-035).
+// gold.territorio (DEC-048).
 export enum TipoTerritorio {
   Municipio = 'MUNICIPIO',
-  Rpa = 'RPA',
+  DistritoSanitario = 'DS',
 }

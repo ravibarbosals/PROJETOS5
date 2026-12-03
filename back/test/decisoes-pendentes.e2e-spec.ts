@@ -40,7 +40,7 @@ describe('Decisões pendentes da EST-03 (e2e)', () => {
   it('lists the active alerts without any action, the oldest first', async () => {
     const recente = await criarAlerta(app, {
       disparadoEm: horasAtras(1),
-      territorio: 'RPA 6 - Sul',
+      territorio: 'DS VI',
       variavel: 'precipitacao_mm',
       nivel: NivelAlerta.Alto,
     });
@@ -77,7 +77,7 @@ describe('Decisões pendentes da EST-03 (e2e)', () => {
         {
           id: recente.id,
           variavel: 'precipitacao_mm',
-          territorio: 'RPA 6 - Sul',
+          territorio: 'DS VI',
           nivel: 'ALTO',
           disparado_em: recente.dthrDisparo.toISOString(),
         },

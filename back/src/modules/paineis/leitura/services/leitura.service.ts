@@ -18,7 +18,7 @@ interface LinhaLeitura {
 }
 
 // Só leitura sobre o schema gold, gravado pela pipeline (PR-007, DEC-024). O
-// filtro de território inclui os filhos: o Recife traz as RPAs (DEC-035).
+// filtro de território inclui os filhos: o Recife traz os distritos (DEC-048).
 @Injectable()
 export class LeituraService {
   constructor(private readonly dataSource: DataSource) {}

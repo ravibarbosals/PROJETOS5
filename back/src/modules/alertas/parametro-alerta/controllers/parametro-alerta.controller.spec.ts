@@ -37,7 +37,7 @@ const ATUALIZADO_EM = new Date('2026-10-24T10:00:00.000Z');
 const PARAMETRO = Object.assign(new ParametroAlerta(), {
   id: 3,
   variavel: 'chuva_1h',
-  territorio: 'RPA-1',
+  territorio: 'DS I',
   limiar: 50,
   limiarSaida: 20,
   janelaHoras: 24,
@@ -102,7 +102,7 @@ describe('ParametroAlertaController', () => {
   const auth = (id: number) => ({ Authorization: `Bearer ${tokens[id]}` });
   const valido = {
     variavel: 'chuva_1h',
-    territorio: 'RPA-1',
+    territorio: 'DS I',
     limiar: 50,
     limiar_saida: 20,
     janela_horas: 24,
@@ -122,7 +122,7 @@ describe('ParametroAlertaController', () => {
         {
           id: 3,
           variavel: 'chuva_1h',
-          territorio: 'RPA-1',
+          territorio: 'DS I',
           limiar: 50,
           limiar_saida: 20,
           janela_horas: 24,
@@ -240,7 +240,7 @@ describe('ParametroAlertaController', () => {
       await request(app.getHttpServer())
         .patch('/parametros-alerta/3')
         .set(auth(1))
-        .send({ territorio: 'RPA-2' })
+        .send({ territorio: 'DS II' })
         .expect(422);
       expect(service.alterar).not.toHaveBeenCalled();
     });

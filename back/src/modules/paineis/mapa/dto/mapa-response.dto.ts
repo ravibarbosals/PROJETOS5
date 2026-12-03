@@ -1,25 +1,33 @@
 import { NivelAlerta } from '@/modules/alertas/enums/nivel-alerta.enum';
 import { FonteStatusResponseDto } from '@/modules/paineis/fonte-status/dto/fonte-status-response.dto';
 
-// Contrato do MOD-005 (DEC-038, TASK-062).
-export class LimiteRpaDto {
+// Contrato do MOD-005 (DEC-038, DEC-048, TASK-062, TASK-085).
+export class LimiteDistritoDto {
   type!: 'MultiPolygon';
   /** Longitude/latitude (WGS84), na ordem do GeoJSON */
   coordinates!: number[][][][];
 }
 
-export class RpaMapaDto {
+export class DistritoMapaDto {
+  /** "DS I" a "DS VIII" */
   nome!: string;
-  rpa!: number;
+  /** Número do Distrito Sanitário, 1 a 8 */
+  numero!: number;
   /** Nulo enquanto a pipeline não gravou o limite */
-  limite!: LimiteRpaDto | null;
+  limite!: LimiteDistritoDto | null;
   /** População residente, Censo 2022 (PR-030); nula sem dado */
   populacao!: number | null;
-  /** Maior acumulado de 24 h entre as estações da RPA (DEC-034) */
+  /**
+   * Maior acumulado de 24 h entre os pluviômetros do distrito (DEC-034).
+   * Nulo sem leitura na janela, inclusive no distrito sem pluviômetro
+   * (DEC-049): o campo pluviometros diz qual dos dois casos é.
+   */
   chuva_24h_mm!: number | null;
-  /** Maior nível entre os alertas ativos da própria RPA (DEC-029) */
+  /** Pluviômetros do Cemaden com leitura no distrito nos últimos 7 dias */
+  pluviometros!: number;
+  /** Maior nível entre os alertas ativos do próprio distrito (DEC-029) */
   alerta_nivel!: NivelAlerta | null;
-  /** Posição entre as áreas prioritárias (RN-016); nula se não é prioritária */
+  /** Posição entre as áreas prioritárias (RN-017); nula se não é prioritário */
   prioridade!: number | null;
 }
 
@@ -37,7 +45,7 @@ export class AreaRiscoDto {
 }
 
 export class MapaResponseDto {
-  rpas!: RpaMapaDto[];
+  distritos!: DistritoMapaDto[];
   areas_risco!: AreaRiscoDto[];
   /** Última atualização das fontes do mapa (RN-007) */
   fontes!: FonteStatusResponseDto[];
