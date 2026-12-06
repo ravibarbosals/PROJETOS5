@@ -1,0 +1,12 @@
+# Loaded automatically next to compose.yml (local development only): builds the
+# images from the source with `docker compose up --build`. Not delivered with
+# compose.yml, so whoever has only that file always pulls from Docker Hub.
+services:
+  db:
+    build: ../dados/sql
+  migrate:
+    build: .
+  dados:
+    build: ../dados
+  front:
+    build: ../front

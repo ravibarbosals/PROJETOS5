@@ -22,7 +22,6 @@ x-api-env: &api-env
 services:
   # Own image (../dados/sql/Dockerfile): PostgreSQL 17 + the schema (DEC-016).
   db:
-    build: ../dados/sql
     image: ravialmeida10/vigia-db:latest
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vigia-local}
@@ -67,7 +66,6 @@ services:
   # Pending migrations, then the first administrator (idempotent: does nothing
   # if one already exists). Same image as the API, compiled code.
   migrate:
-    build: .
     image: ravialmeida10/vigia-api:latest
     environment:
       <<: *api-env
@@ -114,7 +112,6 @@ services:
   # Data pipeline scheduler (DEC-026): one collect + transform cycle on start,
   # then every INTERVALO_MINUTOS. Writes bronze and gold; the API only reads gold.
   dados:
-    build: ../dados
     image: ravialmeida10/vigia-dados:latest
     # CEMADEN_EMAIL and CEMADEN_SENHA (DEC-045) come from dados/.env when it
     # exists; without them the rain gauge collector stays off. The values in
@@ -131,7 +128,6 @@ services:
     restart: unless-stopped
 
   front:
-    build: ../front
     image: ravialmeida10/vigia-front:latest
     ports:
       - "${FRONT_PORT:-8080}:80"
